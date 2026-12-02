@@ -900,6 +900,81 @@
       @media (max-width: 760px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
         .title-panel:has(#titleOnlineView:not([hidden])) { max-height: calc(100% - 6px); margin-inline: 2px 7px; }
       }
+      /* 2人プレイの予告は各プレイヤーのスコア欄と同じ側に置く。 */
+      @media not (pointer: coarse) {
+        body.vs:not(.online) .players { gap: 28px; }
+        body.vs:not(.online) .player {
+          grid-template-columns: 138px 288px;
+          grid-template-rows: auto minmax(0, 1fr) auto;
+          grid-template-areas: "stats board" "next board" ". guide";
+        }
+        body.vs:not(.online) .p2 {
+          grid-template-columns: 288px 138px;
+          grid-template-areas: "board stats" "board next" "guide .";
+        }
+        body.vs:not(.online) .panel-next {
+          display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: end; justify-items: center; gap: 4px;
+          width: 100%; padding: 8px 10px;
+        }
+        body.vs:not(.online) .panel-next .next-label { grid-column: 1 / -1; margin: 0; }
+        body.vs:not(.online) .panel-next canvas { margin: 0; }
+        body.vs:not(.online) .p1 .panel-next { border-color: var(--player1); }
+        body.vs:not(.online) .p2 .panel-next { border-color: var(--player2); }
+      }
+
+      /* タッチ端末のオンライン対戦は右上が自分の予告、右下が相手。 */
+      @media (pointer: coarse) {
+        body.online .players {
+          --online-header: 80px;
+          --self-board: max(50px, min(calc((100cqw - var(--online-gap) - 8px) / 1.43), calc((100cqh - var(--online-header) - 12px) / 2)));
+          --foe-board: max(28px, min(calc(var(--self-board) * .43), calc((var(--self-board) * 2 - 143px) / 2)));
+          grid-template-columns: max(var(--self-board), min(150px, 50cqw)) max(var(--foe-board), 72px);
+          grid-template-rows: var(--online-header) auto minmax(0, 1fr);
+          grid-template-areas: "self-info ." "self-board self-next" "self-board opponent";
+          row-gap: 6px;
+          align-items: start;
+          height: min(100%, calc(var(--online-header) + 6px + var(--self-board) * 2));
+        }
+        body.online .p1:not([hidden]) { display: contents; }
+        body.online .p1 .panel-stats { grid-area: self-info; grid-template-columns: minmax(38px, .56fr) minmax(0, 1fr); min-height: 100%; }
+        body.online .p1 .board-wrap { grid-area: self-board; }
+        body.online .p1 .panel-next {
+          grid-area: self-next;
+          display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-items: end; justify-items: center; gap: 3px;
+          height: auto; padding: 5px 3px 6px;
+        }
+        body.online .p1 .panel-next .next-label { grid-column: 1 / -1; }
+        body.online .p1 .panel-next .next-canvas { height: clamp(38px, 15cqw, 60px); }
+        body.online .p1 .panel-next .next-canvas.second { height: clamp(30px, 11cqw, 46px); }
+        body.online .p2 {
+          grid-area: opponent; align-self: end;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: auto auto;
+          grid-template-areas: "stats" "board";
+          height: auto;
+        }
+        body.online .p2 .panel-stats { padding: 4px; gap: 1px; }
+        body.online .p2 .online-score { text-align: center; }
+        body.online .board-wrap { align-self: start; }
+      }
+      @media (max-height: 460px) and (pointer: coarse) {
+        body.online .players { --online-header: 68px; }
+        body.online .p1 .panel-next .next-canvas { height: 34px; }
+        body.online .p1 .panel-next .next-canvas.second { height: 26px; }
+        body.online .p1 .panel-stats { gap: 1px 6px; padding-block: 2px; }
+        body.online .p2 .panel-stats .stat-number { font-size: 16px; }
+      }
+      .player-actions { display: flex; min-height: 2rem; align-items: center; flex-wrap: wrap; gap: 5px 6px; }
+      .player-actions .p-chip { margin-bottom: 0; }
+      .player-actions .mini-pause {
+        position: static; z-index: auto; margin-left: auto; min-height: 2rem;
+        padding: 2px 7px; font-size: 12px; white-space: nowrap;
+      }
+      @media (pointer: coarse) {
+        .player-actions .mini-pause { min-height: 2.4rem; }
+      }
     </style>
   </head>
   <body>
@@ -1054,7 +1129,10 @@
         <div class="player p1" id="player1">
           <aside class="panel panel-stats" aria-label="1Pスコア">
             <div class="online-name player-label-1" id="selfNameLabel">自分</div>
-            <div><span class="p-chip"><span class="player-label-1" id="chipName1">1P</span></span></div>
+            <div class="player-actions">
+              <span class="p-chip"><span class="player-label-1" id="chipName1">1P</span></span>
+              <button class="mini-pause" id="pauseBtn" type="button">ポーズ</button>
+            </div>
             <div class="stat-block online-score">
               <span class="stat-label">スコア</span>
               <span class="stat-number" id="score1">0</span>
@@ -1086,7 +1164,6 @@
           <section class="board-wrap" aria-label="1Pゲーム画面">
             <canvas class="board" id="board1" width="384" height="768"></canvas>
             <span class="chain-popup" id="chainPopup1" aria-live="polite"></span>
-            <button class="mini-pause" id="pauseBtn" type="button" aria-label="ポーズ">❚❚ ポーズ</button>
             <div class="overlay" id="overlay1" hidden>
               <h2 class="board-heading" id="ovTitle1"></h2>
               <div class="ov-sub" id="ovSub1">同じ色を4つつなげて消そう。<br />消えたあとに、またつながると連鎖！</div>
@@ -1108,7 +1185,7 @@
         <div class="player p2" id="player2" hidden>
           <aside class="panel panel-stats" aria-label="2Pスコア">
             <div class="online-name player-label-2" id="foeNameLabel">相手</div>
-            <div><span class="p-chip"><span class="player-label-2" id="chipName2">2P</span></span></div>
+            <div class="player-actions"><span class="p-chip"><span class="player-label-2" id="chipName2">2P</span></span></div>
             <div class="online-only foe-label">相手の盤面</div>
             <div class="stat-block online-score">
               <span class="stat-label">スコア</span>
