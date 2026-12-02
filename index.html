@@ -1658,7 +1658,7 @@
       function levelOf(p) { return 1 + Math.floor((p.playMs || 0) / 30000); }
       var LOCK_DELAY = 400, LOCK_RESETS = 5, LOCK_LIMIT = 1200;
       var POP_DURATION = 380;
-      var PUZZLE_FALL_INTERVAL = 1500;
+      var PUZZLE_FALL_INTERVAL = 645; // 通常プレイのレベル2と同じ落下速度（700 - 55）
       function fallInterval(p) {
         if (mode === "puzzle") return PUZZLE_FALL_INTERVAL;
         return Math.max(80, 700 - (levelOf(p) - 1) * 55);
