@@ -1472,7 +1472,7 @@
           grid: newGrid(),
           queue: [randomPair(), randomPair(), randomPair()],
           piece: null,
-          score: 0, wins: 0, erasedTotal: 0, maxChain: 0, chain: 0,
+          score: 0, wins: 0, erasedTotal: 0, maxChain: 0, chain: 0, playMs: 0,
           erasedByColor: [0, 0, 0, 0], // 種類別（色別）に消した総数。対戦の星判定に使う
           attackCarry: 0, // おじゃま計算（得点÷70）の端数繰り越しストック
           out: false,     // 対戦で詰んだかどうか
@@ -1504,7 +1504,7 @@
 
       function activePlayers() { return mode === "vs" ? [P1, P2] : [P1]; }
       function opponentOf(p) { return p === P1 ? P2 : P1; }
-      function levelOf(p) { return 1 + Math.floor(p.erasedTotal / 24); }
+      function levelOf(p) { return 1 + Math.floor((p.playMs || 0) / 30000); }
       var LOCK_DELAY = 400, LOCK_RESETS = 5, LOCK_LIMIT = 1200;
       var POP_DURATION = 380;
       function fallInterval(p) { return Math.max(80, 700 - (levelOf(p) - 1) * 55); }
@@ -1980,7 +1980,7 @@
         p.grid = newGrid();
         p.queue = [randomPair(), randomPair(), randomPair()];
         p.piece = null;
-        p.score = 0; p.erasedTotal = 0; p.maxChain = 0; p.chain = 0;
+        p.score = 0; p.erasedTotal = 0; p.maxChain = 0; p.chain = 0; p.playMs = 0;
         p.phase = "ready";
         p.fallTimer = 0; p.lockTimer = 0; p.lockResets = 0; p.contactAge = null;
         p.popT = 0; p.settleT = 0; p.poppingCells = []; p.blastCenters = [];
@@ -2086,6 +2086,7 @@
 
       /* ================= 更新 ================= */
       function updatePlayer(p, dt) {
+        p.playMs = (p.playMs || 0) + dt;
         if (p.phase === "fall" && p.piece) {
           var soft = p.touchSoft || p.swipeSoft || p.softKeys.size > 0;
           var interval = soft ? 28 : fallInterval(p);
