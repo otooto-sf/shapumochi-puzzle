@@ -1006,7 +1006,7 @@
               <div class="title-view" id="titleOptionView" hidden>
                 <div class="view-title">オプション</div>
                 <div class="view-body">
-                  <div class="opt-row"><span>効果音（サウンド）</span><button class="btn dot" id="optSoundBtn" type="button">サウンド OFF</button></div>
+                  <div class="opt-row"><span>効果音（サウンド）</span><button class="btn dot" id="optSoundBtn" type="button">サウンド ON</button></div>
                   <p class="opt-note">ゲーム中の効果音を切り替えます。</p>
                   <section class="key-settings" aria-labelledby="keySettingsTitle">
                     <h4 id="keySettingsTitle">キー設定</h4>
@@ -1332,7 +1332,7 @@
       });
 
       /* ================= 音 ================= */
-      var soundOn = false;
+      var soundOn = true;
       var audioCtx = null;
       function beep(freq, dur, type, vol, when, endFreq) {
         if (!soundOn) return;
@@ -1370,10 +1370,22 @@
         beep(base * 2, 0.09, "square", 0.06, 0.1);
       }
       function sndBlast(chained) {
-        beep(231, 0.15, "triangle", 0.095, 0, 60);
-        beep(144, 0.098, "square", 0.035, 0, 54);
-        beep(715, 0.032, "triangle", 0.044, 0.046, 340);
-        if (chained) beep(184, 0.105, "triangle", 0.072, 0.124, 62);
+        // 明るく派手に：土台のドンッに、上昇スイープとキラキラした
+        // アルペジオ、高音のきらめきを重ねる（誘爆時はさらに一段上げる）
+        beep(196, 0.11, "square", 0.055, 0, 92);
+        beep(523, 0.16, "square", 0.05, 0, 1568);
+        beep(784, 0.07, "square", 0.06, 0.03);
+        beep(1046, 0.07, "square", 0.06, 0.08);
+        beep(1318, 0.09, "square", 0.06, 0.13);
+        beep(1568, 0.15, "square", 0.055, 0.18);
+        beep(2093, 0.1, "triangle", 0.038, 0.05);
+        beep(2637, 0.13, "triangle", 0.034, 0.12);
+        if (chained) {
+          beep(659, 0.07, "square", 0.06, 0.16);
+          beep(988, 0.07, "square", 0.06, 0.21);
+          beep(1318, 0.1, "square", 0.06, 0.26);
+          beep(1975, 0.16, "square", 0.055, 0.31);
+        }
       }
       function sndOjama() {
         beep(244, 0.044, "triangle", 0.065, 0, 120);
@@ -1397,6 +1409,10 @@
       function sndStart() {
         beep(349, 0.085, "triangle", 0.052);
         beep(523, 0.14, "triangle", 0.056, 0.075);
+      }
+      function sndSelect() {
+        beep(659, 0.045, "square", 0.045);
+        beep(988, 0.07, "square", 0.04, 0.04);
       }
 
       /* ================= プレイヤー状態 ================= */
@@ -2322,6 +2338,15 @@
       if (optSoundBtn) optSoundBtn.addEventListener("click", function (e) {
         e.currentTarget.blur();
         setSound(!soundOn);
+      });
+
+      /* メニューやオプションなど、ボタン操作全般に決定音を付ける
+         （サウンド切替ボタンは setSound 側の音があるので除く） */
+      document.addEventListener("click", function (e) {
+        var t = e.target;
+        var b = t && t.closest ? t.closest("button") : null;
+        if (!b || b.disabled || b.id === "optSoundBtn") return;
+        sndSelect();
       });
 
       /* タイトル画面メニュー：サブ画面（遊び方／ずかん／オプション）を開く・もどる */
