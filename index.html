@@ -572,9 +572,10 @@
         body.vs .players { gap: 12px; }
         body.vs .player { grid-template-columns: 138px 288px 76px; column-gap: 12px; }
         body.vs .p2 {
-          grid-template-columns: 288px 76px 138px;
-          grid-template-areas: "board next stats" "guide . .";
+          grid-template-columns: 76px 288px 138px;
+          grid-template-areas: "next board stats" ". guide .";
         }
+        body.vs .panel-next { align-self: start; }
         .player .panel-stats, .player .panel-next { width: 100%; }
         .panel-stats { grid-area: stats; }
         .panel-next { grid-area: next; }
