@@ -978,6 +978,7 @@
         .player-actions .mini-pause { min-height: 2.4rem; }
       }
       .all-clear-only { display: none; }
+      #titleBtnPuzzle { background: #ffd769; color: #2b2135; border-color: var(--btn-border); }
       body.all-clear .all-clear-only { display: block; }
       body.all-clear .stat-row.all-clear-only { display: flex; gap: 10px; }
       body.all-clear .regular-stat, body.all-clear .p1 .panel-next > :not(.all-clear-only) { display: none; }
@@ -996,9 +997,17 @@
       .ranking-list span { overflow-wrap: anywhere; }
       .ranking-status { margin: 6px 0; color: #ffe084; }
       .ranking-status:empty { display: none; }
-      .ranking-register { margin-top: 10px; }
+      #rankRegisterBest { width: 100%; min-width: 0; max-width: none; }
+      .rank-dialog {
+        width: min(360px, calc(100vw - 28px)); max-height: calc(100dvh - 24px);
+        color: #f2f4fa; background: var(--screen); text-align: left;
+        border: 3px solid #807795; padding: 14px; box-shadow: 5px 5px 0 var(--shadow);
+      }
+      .rank-dialog::backdrop { background: rgba(14, 11, 27, .7); }
+      .rank-dialog h2 { margin: 0; font-size: 21px; }
+      .rank-dialog p { margin: 8px 0; }
       .ranking-register input { width: 100%; margin: 4px 0 8px; text-align: left; }
-      #rankSubmit { width: 100%; min-width: 0; max-width: none; }
+      .rank-dialog .btn { width: 100%; min-width: 0; max-width: none; }
       @media (min-height: 461px) and (max-height: 760px) and (pointer: coarse) {
         .title-logo { width: min(82vw, 370px, 34dvh); }
         .title-menu { gap: clamp(5px, 1dvh, 8px); }
@@ -1062,7 +1071,7 @@
                     <h4>プレイモード</h4>
                     <dl>
                       <dt>1人プレイ</dt><dd>連鎖をつなげてハイスコアを目指します。</dd>
-                      <dt>全消しモード</dt><dd>出された盤面を1組のペアで全消し。考える時間に制限はなく、落下キーかスマホの「落とす」で決定します。3回ミスすると終了します。</dd>
+                      <dt>全消しモード</dt><dd>ゆっくり落ちてくる1組のペアで全消し。レベルと同じ数の問題をクリアすると次のレベルへ進みます。最大は10連鎖。3回ミスすると終了します。</dd>
                       <dt>2人プレイ</dt><dd>PC1台とキーボードを共有して対戦します。</dd>
                       <dt>オンライン対戦</dt><dd>片方が「部屋を作る」を選び、もう片方は同じ4〜6文字の合言葉で「部屋に入る」を選びます。</dd>
                     </dl>
@@ -1143,12 +1152,7 @@
                 <div class="view-body">
                   <p class="ranking-status" id="rankStatus" role="status"></p>
                   <ol class="ranking-list" id="rankList"></ol>
-                  <form class="ranking-register" id="rankRegister" hidden>
-                    <label for="rankName">ランキングにのせる名前（6文字まで）</label>
-                    <input class="nick-input" id="rankName" type="text" maxlength="6" autocomplete="off" placeholder="名前を入れてください" required />
-                    <button class="btn dot" id="rankSubmit" type="submit">ハイスコアを登録</button>
-                    <p class="ranking-status" id="rankSubmitStatus" role="status"></p>
-                  </form>
+                  <button class="btn dot" id="rankRegisterBest" type="button" hidden>ハイスコアを登録</button>
                 </div>
                 <button class="btn dot" id="titleRankingBack" type="button">戻る</button>
               </div>
@@ -1196,8 +1200,8 @@
             </div>
             <div class="stat-row all-clear-only">
               <div class="stat-block">
-                <span class="stat-label">もんだい</span>
-                <span class="stat-number" id="puzzleStage">1</span>
+                <span class="stat-label">レベル</span>
+                <span class="stat-number" id="puzzleLevel">1</span>
               </div>
               <div class="stat-block">
                 <span class="stat-label">残りチャンス</span>
@@ -1237,7 +1241,7 @@
             <span class="next-label">次のペア</span>
             <canvas class="next-canvas" id="next1a" width="64" height="128"></canvas>
             <canvas class="next-canvas second" id="next1b" width="64" height="128"></canvas>
-            <p class="puzzle-goal all-clear-only">1組で<br />全消し！</p>
+            <p class="puzzle-goal all-clear-only">1組で<br />全消し！<br /><span id="puzzleProgress"></span></p>
           </aside>
           <aside class="panel key-guide" id="keyGuide1" aria-label="1Pキー操作"></aside>
         </div>
@@ -1324,6 +1328,17 @@
       </div>
     </div>
 
+    <dialog class="rank-dialog" id="rankDialog" aria-labelledby="rankDialogTitle">
+      <h2 id="rankDialogTitle">ランキング入り！</h2>
+      <p id="rankEntryScore"></p>
+      <form class="ranking-register" id="rankRegister">
+        <label for="rankName">ランキングにのせる名前（6文字まで）</label>
+        <input class="nick-input" id="rankName" type="text" maxlength="6" autocomplete="off" placeholder="名前を入れてください" required />
+        <button class="btn primary dot" id="rankSubmit" type="submit">登録する</button>
+      </form>
+      <p class="ranking-status" id="rankSubmitStatus" role="status"></p>
+      <button class="btn dot" id="rankDialogClose" type="button" autofocus>閉じる</button>
+    </dialog>
     <script>
       "use strict";
       /* ================= 基本設定 ================= */
@@ -1643,7 +1658,11 @@
       function levelOf(p) { return 1 + Math.floor((p.playMs || 0) / 30000); }
       var LOCK_DELAY = 400, LOCK_RESETS = 5, LOCK_LIMIT = 1200;
       var POP_DURATION = 380;
-      function fallInterval(p) { return Math.max(80, 700 - (levelOf(p) - 1) * 55); }
+      var PUZZLE_FALL_INTERVAL = 1500;
+      function fallInterval(p) {
+        if (mode === "puzzle") return PUZZLE_FALL_INTERVAL;
+        return Math.max(80, 700 - (levelOf(p) - 1) * 55);
+      }
 
       /* スコアのボーナス表。
          得点 ＝ 消した数 × 10 ×（連鎖ボーナス＋連結ボーナス＋色数ボーナス） */
@@ -2003,9 +2022,7 @@
       // 列は下から順に記述。各段階の問題はここにある配色を入れ替えて出す。
       var puzzleTemplates = [
         [
-          { columns: ["00"], pair: [0, 0] },
-          { columns: ["0", "0"], pair: [0, 0] },
-          { columns: ["0", "", "0"], pair: [0, 0] }
+          { columns: ["00"], pair: [0, 0] }
         ],
         [
           { columns: ["010", "1", "10"], pair: [1, 0] },
@@ -2021,6 +2038,84 @@
           { columns: ["20", "002", "221", "11"], pair: [0, 1] },
           { columns: ["12", "121", "010", "00"], pair: [2, 2] },
           { columns: ["12", "0112", "002", "2"], pair: [0, 1] }
+        ],
+        [
+          { columns: ["0", "100", "121303", "3213", "", ""], pair: [2, 2] },
+          { columns: ["00111", "2303222", "33"], pair: [1, 0] },
+          { columns: ["", "", "01", "001112", "333202", ""], pair: [2, 3] },
+          { columns: ["0", "", "1110121", "22201", "1"], pair: [1, 0] },
+          { columns: ["0", "", "", "012231", "1333221"], pair: [0, 0] },
+          { columns: ["0102", "2130", "31332", "2"], pair: [0, 1] },
+          { columns: ["0012111", "230022", "", "3"], pair: [3, 3] },
+          { columns: ["0", "10", "1", "0122322", "333"], pair: [1, 0] }
+        ],
+        [
+          { columns: ["01", "001112", "3332022", "000"], pair: [0, 3] },
+          { columns: ["001", "10", "", "120032", "2333002"], pair: [0, 1] },
+          { columns: ["012", "02210", "2130", "31332", "2"], pair: [2, 2] },
+          { columns: ["", "0001", "211003", "30032", "23", "2"], pair: [0, 1] },
+          { columns: ["0", "110", "1022211", "3311332"], pair: [1, 0] },
+          { columns: ["0", "0", "112300", "0311332", "00", "2"], pair: [0, 2] },
+          { columns: ["011", "2121030", "2202223", "3"], pair: [2, 3] },
+          { columns: ["", "001", "1121003", "0332", "0032", ""], pair: [2, 0] }
+        ],
+        [
+          { columns: ["0", "100", "121303", "003213", "111002", ""], pair: [2, 1] },
+          { columns: ["01", "2221210", "1110121", "22201", "1"], pair: [1, 1] },
+          { columns: ["0112", "00211", "", "231103", "3000113"], pair: [2, 0] },
+          { columns: ["0012111", "2130022", "3", "21223", "21"], pair: [1, 3] },
+          { columns: ["0", "101123", "20123", "3200100", "111"], pair: [0, 3] },
+          { columns: ["000", "11122", "322110", "01103", "30", "3"], pair: [0, 1] },
+          { columns: ["0", "1222100", "1033311", "2211223"], pair: [2, 1] },
+          { columns: ["0", "0", "112300", "0311332", "110002", "1"], pair: [1, 2] }
+        ],
+        [
+          { columns: ["0", "101", "210300", "21032", "02300", "113011"], pair: [0, 0] },
+          { columns: ["0", "1001", "12223", "03331333", "00113110"], pair: [0, 2] },
+          { columns: ["0112", "23331200", "1211031", "12", "33322"], pair: [2, 3] },
+          { columns: ["01", "01", "01230", "22323133", "302033", "002"], pair: [2, 2] },
+          { columns: ["0", "1100", "02121", "1122322", "3303212", "00"], pair: [0, 1] },
+          { columns: ["00", "1011", "2120", "20022231", "23311123"], pair: [0, 0] },
+          { columns: ["0123", "3221330", "11101210", "0300", "033"], pair: [1, 3] },
+          { columns: ["", "01100222", "1021", "11301110", "330103", ""], pair: [1, 1] },
+          { columns: ["012", "110022", "03133320", "2030", "20", "233"], pair: [3, 2] },
+          { columns: ["00110010", "202210", "03233", "0013111"], pair: [0, 0] }
+        ],
+        [
+          { columns: ["011", "201023", "23331", "01112111", "00221220"], pair: [1, 0] },
+          { columns: ["01", "01", "01230", "22323133", "302030", "0022002"], pair: [0, 3] },
+          { columns: ["011", "212220", "0033302", "12221103", "3310", "03"], pair: [1, 3] },
+          { columns: ["01", "22111000", "21303332", "00110200", "102", "2"], pair: [2, 0] },
+          { columns: ["00111", "20220", "3230", "30033312", "31122231", ""], pair: [1, 0] },
+          { columns: ["0123", "3221330", "11101210", "02223001", "033"], pair: [2, 3] },
+          { columns: ["012", "110022", "03133320", "2030", "201", "211332"], pair: [1, 3] },
+          { columns: ["0011001", "2022102", "03233220", "00131110"], pair: [0, 2] },
+          { columns: ["011", "01", "20222330", "11000130", "3122200", "20"], pair: [1, 0] },
+          { columns: ["010200", "2312122", "10112311", "22200223", "0"], pair: [3, 2] }
+        ],
+        [
+          { columns: ["0111200", "320", "22130200", "13021", "01200", "332033"], pair: [1, 3] },
+          { columns: ["01122", "31333202", "0022203", "13331102", "2210", "02"], pair: [2, 1] },
+          { columns: ["00111210", "3033022", "232", "20022213", "21133321"], pair: [2, 0] },
+          { columns: ["0123", "3221330", "11101210", "02223001", "1103323", ""], pair: [1, 1] },
+          { columns: ["012", "110022", "03133320", "203", "2012213", "2113232"], pair: [2, 0] },
+          { columns: ["011222", "021", "30333110", "22000210", "1233300", "30"], pair: [1, 0] },
+          { columns: ["010200", "2312122", "10112311", "22200223", "013", "11"], pair: [2, 1] },
+          { columns: ["00", "101", "12233221", "01122320", "1213011", "303133"], pair: [0, 1] },
+          { columns: ["00", "111200", "22333013", "3001231", "20233010", "020"], pair: [1, 2] },
+          { columns: ["0112", "0031332", "11020123", "02330011", "1112332", ""], pair: [2, 1] }
+        ],
+        [
+          { columns: ["01", "22111000", "21303332", "00110200", "1022", "33311320"], pair: [1, 1] },
+          { columns: ["0123", "3221330", "11101210", "02223001", "13103323", "133"], pair: [3, 1] },
+          { columns: ["0112", "0031332", "11020123", "02330011", "11123322", "000"], pair: [0, 1] },
+          { columns: ["01221013", "23200210", "03123022", "1001210", "232002", "3"], pair: [3, 3] },
+          { columns: ["0122212", "0210", "22130312", "3121130", "01123011", "3230"], pair: [2, 3] },
+          { columns: ["000", "111230", "3300221", "0312030", "11330111", "0222123"], pair: [0, 1] },
+          { columns: ["01001211", "21020100", "32330112", "11102003", "03212", "3"], pair: [3, 3] },
+          { columns: ["01122000", "220311", "01330003", "00222111", "231333", "11"], pair: [0, 1] },
+          { columns: ["00122210", "30311", "22323001", "302131", "21102311", "212"], pair: [2, 3] },
+          { columns: ["011232", "01001321", "22231312", "001332", "2232203", "033"], pair: [3, 3] }
         ]
       ];
       var puzzle = null;
@@ -2028,9 +2123,14 @@
 
       function loadPuzzle() {
         if (puzzle.advance) {
-          var tier = puzzle.solved < 3 ? 0 : puzzle.solved < 7 ? 1 : 2;
-          var choices = puzzleTemplates[tier].filter(function (t) { return t !== puzzle.lastTemplate; });
-          var template = tier === 0 ? puzzleTemplates[0][puzzle.solved] : choices[Math.floor(Math.random() * choices.length)];
+          if (!puzzle.templates.length) {
+            var templates = puzzleTemplates[puzzle.level - 1];
+            puzzle.templates = shuffle(templates.slice());
+            if (puzzle.templates.length > 1 && puzzle.templates[0] === puzzle.lastTemplate) {
+              puzzle.templates.push(puzzle.templates.shift());
+            }
+          }
+          var template = puzzle.templates.shift();
           var columns = template.columns.slice();
           if (Math.random() < 0.5) columns.reverse();
           var offset = Math.floor(Math.random() * (COLS - columns.length + 1));
@@ -2046,7 +2146,10 @@
         P1.grid = puzzle.grid.map(function (row) { return row.slice(); });
         P1.queue = [];
         spawn(P1, puzzle.pair);
-        document.getElementById("puzzleStage").textContent = puzzle.solved + 1;
+        document.getElementById("puzzleLevel").textContent = puzzle.level;
+        document.getElementById("puzzleProgress").textContent = puzzle.level < puzzleTemplates.length
+          ? "あと " + (puzzle.level - puzzle.clearedAtLevel) + " 問"
+          : "最大レベル";
         document.getElementById("puzzleMisses").textContent = puzzle.chances;
       }
 
@@ -2056,6 +2159,11 @@
         puzzle.advance = cleared;
         if (cleared) {
           puzzle.solved++;
+          if (puzzle.level < puzzleTemplates.length && ++puzzle.clearedAtLevel === puzzle.level) {
+            puzzle.level++;
+            puzzle.clearedAtLevel = 0;
+            puzzle.templates = [];
+          }
           var points = p.chain * 100;
           p.score += points;
           if (p.score > puzzleBest) {
@@ -2080,7 +2188,7 @@
         showOverlay(P1, {
           result: true,
           title: "全消しモード 結果",
-          sub: "全消し " + puzzle.solved + " 問",
+          sub: "全消し " + puzzle.solved + " 問 ・ レベル " + puzzle.level,
           score: true,
           ranking: "puzzle",
           btn: { label: "もう一度", fn: function () { startGame("puzzle"); } },
@@ -2228,6 +2336,7 @@
       }
 
       function startGame(m) {
+        cancelRankingCheck();
         clearTouchInput();
         mode = m;
         setScreen("game");
@@ -2258,7 +2367,8 @@
         drawNext(P1);
         drawNext(P2);
         if (m === "puzzle") {
-          puzzle = { solved: 0, chances: 3, lastTemplate: null, grid: null, pair: null, advance: true };
+          puzzle = { level: 1, clearedAtLevel: 0, solved: 0, chances: 3, lastTemplate: null,
+            templates: [], grid: null, pair: null, advance: true };
           loadPuzzle();
         } else {
           spawn(P1);
@@ -2270,6 +2380,7 @@
       }
 
       function toTitle() {
+        cancelRankingCheck();
         clearTouchInput();
         netLeave();
         gameState = "title";
@@ -2334,7 +2445,6 @@
       /* ================= 更新 ================= */
       function updatePlayer(p, dt) {
         if (mode === "puzzle") {
-          if (p.phase === "fall") return;
           if (p.phase === "puzzle-result") {
             p.settleT += dt;
             if (p.settleT >= 950) {
@@ -2522,8 +2632,11 @@
 
         // 落下中のしゃぷもち
         if (p.phase === "fall" && p.piece) {
+          var fallOffset = mode === "puzzle" && !reduceMotion.matches && !isGrounded(p)
+            ? p.fallTimer / PUZZLE_FALL_INTERVAL * CELL
+            : 0;
           pieceCells(p.piece).forEach(function (c) {
-            drawCell(ctx, c.color, c.x * CELL, (c.y - HIDDEN) * CELL, CELL);
+            drawCell(ctx, c.color, c.x * CELL, (c.y - HIDDEN) * CELL + fallOffset, CELL);
           });
         }
 
@@ -2583,6 +2696,7 @@
             toTitle();
             openRanking(cfg.ranking);
           };
+          if (!rankBtn.hidden) checkResultRanking(cfg.ranking, p.score);
         }
         p.els.ovBtn.textContent = cfg.btn.label;
         p.els.ovBtn.onclick = function (e) { e.currentTarget.blur(); cfg.btn.fn(); };
@@ -2663,7 +2777,11 @@
 
       /* ================= オンラインランキング ================= */
       var RANKING_URL = "https://shapumochi-ranking.otooto.workers.dev/";
-      var rankingMode = "solo", rankingRequest = null, rankingSaving = false;
+      var rankingMode = "solo", rankingRequest = null, rankResultCheck = null;
+      var rankEntry = null, rankingSaving = false;
+      var rankDialog = document.getElementById("rankDialog");
+      var rankDialogClose = document.getElementById("rankDialogClose");
+      var rankRegisterBest = document.getElementById("rankRegisterBest");
       var rankList = document.getElementById("rankList");
       var rankStatus = document.getElementById("rankStatus");
       var rankRegister = document.getElementById("rankRegister");
@@ -2672,12 +2790,13 @@
       var rankSubmitStatus = document.getElementById("rankSubmitStatus");
 
       function bestKey(m) { return m === "puzzle" ? "shapumochi.puzzleBest" : "shapumochi.soloBest"; }
-      function readBest(m) {
+      function readStoredScore(key) {
         try {
-          var score = Number(localStorage.getItem(bestKey(m)));
+          var score = Number(localStorage.getItem(key));
           return Number.isSafeInteger(score) && score > 0 ? score : 0;
         } catch (e) { return 0; }
       }
+      function readBest(m) { return readStoredScore(bestKey(m)); }
       function saveBest(m, score) {
         try { localStorage.setItem(bestKey(m), Math.max(readBest(m), score)); } catch (e) {}
       }
@@ -2693,8 +2812,47 @@
         }
         return id;
       }
-      function openRanking(m) {
+      function postedScoreKey(m) { return "shapumochi.postedScore." + m; }
+      function qualifiesForRanking(rows, m, score) {
+        return score > readStoredScore(postedScoreKey(m)) && (rows.length < 10 || score > rows[9].score);
+      }
+      async function fetchRanking(m, signal) {
+        var res = await fetch(RANKING_URL + "?mode=" + m, { signal: signal });
+        if (!res.ok) throw new Error("ranking");
+        var data = await res.json();
+        if (!Array.isArray(data.ranking)) throw new Error("rankings");
+        return data.ranking;
+      }
+      function cancelRankingCheck() {
+        if (rankResultCheck) rankResultCheck.abort();
+        rankResultCheck = null;
+      }
+      async function checkResultRanking(m, score) {
+        cancelRankingCheck();
+        var controller = new AbortController();
+        rankResultCheck = controller;
+        var timeout = setTimeout(function () { controller.abort(); }, 8000);
+        try {
+          var rows = await fetchRanking(m, controller.signal);
+          if (rankResultCheck === controller && gameState === "ended" && currentScreen === "game" &&
+              qualifiesForRanking(rows, m, score)) showRankingRegistration(m, score);
+        } catch (e) {
+          // 通信ができなくても、結果画面からもう一度ランキングを開ける。
+        } finally {
+          clearTimeout(timeout);
+          if (rankResultCheck === controller) rankResultCheck = null;
+        }
+      }
+      function showRankingRegistration(m, score) {
+        if (rankDialog.open) return;
+        rankEntry = { mode: m, score: score };
+        document.getElementById("rankEntryScore").textContent = "スコア " + score.toLocaleString("ja-JP");
         rankName.value = myNick();
+        rankRegister.hidden = false;
+        rankSubmitStatus.textContent = "";
+        rankDialog.showModal();
+      }
+      function openRanking(m) {
         setTitleView("ranking");
         selectRankingMode(m);
       }
@@ -2702,10 +2860,6 @@
         rankingMode = m;
         document.getElementById("rankSolo").setAttribute("aria-pressed", m === "solo");
         document.getElementById("rankPuzzle").setAttribute("aria-pressed", m === "puzzle");
-        rankSubmitStatus.textContent = "";
-        var best = rankingBest(m);
-        rankRegister.hidden = best === 0;
-        rankSubmit.textContent = "ハイスコア " + best.toLocaleString("ja-JP") + " を登録";
         loadRanking();
       }
       async function loadRanking() {
@@ -2714,14 +2868,17 @@
         rankingRequest = controller;
         rankStatus.textContent = "読み込み中…";
         rankList.replaceChildren();
+        rankRegisterBest.hidden = true;
+        var m = rankingMode;
         var timeout = setTimeout(function () { controller.abort("timeout"); }, 8000);
         try {
-          var res = await fetch(RANKING_URL + "?mode=" + rankingMode, { signal: controller.signal });
-          if (!res.ok) throw new Error("ranking");
-          var data = await res.json();
+          var rows = await fetchRanking(m, controller.signal);
           if (rankingRequest !== controller || titleView !== "ranking") return;
-          rankStatus.textContent = data.ranking.length ? "" : "まだ記録がありません。";
-          data.ranking.forEach(function (entry) {
+          var best = rankingBest(m);
+          rankRegisterBest.hidden = !qualifiesForRanking(rows, m, best);
+          rankRegisterBest.textContent = "ハイスコア " + best.toLocaleString("ja-JP") + " を登録";
+          rankStatus.textContent = rows.length ? "" : "まだ記録がありません。";
+          rows.forEach(function (entry) {
             var row = document.createElement("li");
             var name = document.createElement("span");
             var score = document.createElement("strong");
@@ -2737,36 +2894,54 @@
           if (rankingRequest === controller) rankingRequest = null;
         }
       }
+      rankRegisterBest.addEventListener("click", function () {
+        showRankingRegistration(rankingMode, rankingBest(rankingMode));
+      });
+      rankDialogClose.addEventListener("click", function () { rankDialog.close(); });
+      rankDialog.addEventListener("cancel", function (e) { if (rankingSaving) e.preventDefault(); });
       rankRegister.addEventListener("submit", async function (e) {
         e.preventDefault();
         var name = rankName.value.trim();
-        if (rankingSaving) return;
+        if (rankingSaving || !rankDialog.open || !rankEntry) return;
         if (!name) {
           rankSubmitStatus.textContent = "名前を入れてください。";
           rankName.focus();
           return;
         }
-        var m = rankingMode;
+        var m = rankEntry.mode, score = rankEntry.score;
         rankingSaving = true;
+        rankName.readOnly = true;
         rankSubmit.disabled = true;
+        rankDialogClose.disabled = true;
         rankSubmitStatus.textContent = "登録中…";
         try {
+          var signal = AbortSignal.timeout(8000);
+          var rows = await fetchRanking(m, signal);
+          if (!qualifiesForRanking(rows, m, score)) {
+            rankRegister.hidden = true;
+            rankSubmitStatus.textContent = "最新のランキングでは登録できる順位に入りませんでした。";
+            if (titleView === "ranking") loadRanking();
+            return;
+          }
           var res = await fetch(RANKING_URL + "?mode=" + m, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: rankingPlayerId(), name: name, score: rankingBest(m) }),
-            signal: AbortSignal.timeout(8000)
+            body: JSON.stringify({ id: rankingPlayerId(), name: name, score: score }),
+            signal: signal
           });
           if (!res.ok) throw new Error("ranking");
-          if (titleView === "ranking" && rankingMode === m) {
-            rankSubmitStatus.textContent = "記録を登録しました。";
-            loadRanking();
-          }
+          try { localStorage.setItem(postedScoreKey(m), Math.max(readStoredScore(postedScoreKey(m)), score)); } catch (err) {}
+          rankRegister.hidden = true;
+          rankSubmitStatus.textContent = "記録を登録しました。";
+          if (titleView === "ranking") loadRanking();
         } catch (err) {
-          if (titleView === "ranking" && rankingMode === m) rankSubmitStatus.textContent = "登録できませんでした。もう一度お試しください。";
+          rankSubmitStatus.textContent = "登録できませんでした。もう一度お試しください。";
         } finally {
           rankingSaving = false;
+          rankName.readOnly = false;
           rankSubmit.disabled = false;
+          rankDialogClose.disabled = false;
+          if (rankRegister.hidden) rankDialogClose.focus();
         }
       });
       var titleBtnRanking = document.getElementById("titleBtnRanking");
@@ -3072,6 +3247,7 @@
       }
 
       document.addEventListener("keydown", function (e) {
+        if (rankDialog.open) return;
         if (keyCapture) {
           captureKey(e);
           return;
