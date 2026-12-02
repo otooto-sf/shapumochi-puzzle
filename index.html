@@ -928,13 +928,12 @@
                   <section class="help-section">
                     <h4>スコアの仕組み</h4>
                     <p>たくさん消す、連鎖をつなぐ、盤面を全消しすると得点が伸びます。</p>
-                    <p>高速落下は1段につき1点。即時落下の移動分には点がつきません。</p>
                   </section>
                   <section class="help-section">
                     <h4>おじゃましゃぷもち</h4>
                     <p>対戦相手から送られる灰色のしゃぷもち。同士でつなげても消えません。上下左右で接するしゃぷもちが消えると、一緒に消えます。</p>
                     <figure class="help-figure"><span class="help-board" aria-hidden="true" style="--cols:4"><span class="help-cell"></span><span class="help-cell"><canvas class="mascot-canvas" data-color="0" width="128" height="128" aria-hidden="true"></canvas></span><span class="help-cell"></span><span class="help-cell"></span><span class="help-cell marked"><canvas class="mascot-canvas" data-color="0" width="128" height="128" aria-hidden="true"></canvas></span><span class="help-cell marked"><canvas class="mascot-canvas" data-color="0" width="128" height="128" aria-hidden="true"></canvas></span><span class="help-cell marked"><canvas class="mascot-canvas" data-color="0" width="128" height="128" aria-hidden="true"></canvas></span><span class="help-cell marked"><canvas class="mascot-canvas" data-color="4" width="128" height="128" aria-hidden="true"></canvas></span></span><figcaption>赤の消去に隣接したおじゃまも消える</figcaption></figure>
-                    <p>通常消去と爆発の得点70点分につき、おじゃまが1個発生します。自分に届く予定のおじゃまがあると、まず同じ数だけ打ち消し、余った分を相手に送ります。</p>
+                    <p>消して得点が入ると、その得点に応じておじゃまが発生します。自分に届く予定のおじゃまがあると、まず同じ数だけ打ち消し、余った分を相手に送ります。</p>
                   </section>
                   <section class="help-section">
                     <h4>バクダンしゃぷもち</h4>
@@ -1938,7 +1937,7 @@
         updateStats(P2);
         showOverlay(P1, {
           title: resultTitle(j, false), winner: j.winner,
-          sub: battleResultHTML(j, "1P", "2P") + gameOverQuote((P1.out ? "1P" : "2P") + "が積み上がったとき"),
+          sub: battleResultHTML(j, "1P", "2P"),
           score: false, result: true,
           btn: { label: "もう一度", fn: function () { startGame("vs"); } },
           btnB: { label: "タイトルに戻る", fn: toTitle }
@@ -3050,10 +3049,6 @@
         updateStats(P1);
         updateStats(P2);
         var html = battleResultHTML(j, "1P（自分）", "2P（相手）");
-        if (a.out || b.out) {
-          var outName = a.out && b.out ? "両者" : a.out ? "自分" : "相手";
-          html += gameOverQuote(outName + "が積み上がったとき");
-        }
         if (j.winner === "a") sndWin();
         else if (j.winner === "b") sndOver();
         else sndDraw();
