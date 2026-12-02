@@ -1010,9 +1010,9 @@
                 <div class="view-body">
                   <div class="opt-row"><span>効果音（サウンド）</span><button class="btn dot" id="optSoundBtn" type="button">サウンド ON</button></div>
                   <p class="opt-note">ゲーム中の効果音を切り替えます。</p>
-                  <div class="opt-row"><span>1Pのニックネーム</span><input class="nick-input" id="nickInput1" type="text" maxlength="8" placeholder="1P" autocomplete="off" /></div>
-                  <div class="opt-row"><span>2Pのニックネーム</span><input class="nick-input" id="nickInput2" type="text" maxlength="8" placeholder="2P" autocomplete="off" /></div>
-                  <p class="opt-note">2人プレイで表示される名前です（8文字まで）。空欄にすると「1P」「2P」と表示されます。入力した名前はこのブラウザに保存されます。</p>
+                  <div class="opt-row"><span>1Pのニックネーム</span><input class="nick-input" id="nickInput1" type="text" maxlength="6" placeholder="1P" autocomplete="off" /></div>
+                  <div class="opt-row"><span>2Pのニックネーム</span><input class="nick-input" id="nickInput2" type="text" maxlength="6" placeholder="2P" autocomplete="off" /></div>
+                  <p class="opt-note">2人プレイやオンライン対戦で表示される名前です（6文字まで）。空欄にすると「1P」「2P」と表示されます。入力した名前はこのブラウザに保存されます。</p>
                   <section class="key-settings" aria-labelledby="keySettingsTitle">
                     <h4 id="keySettingsTitle">キー設定</h4>
                     <p>「追加」を選んでキーを押します。登録したキーは個別に削除できます。</p>
@@ -1055,7 +1055,7 @@
         <!-- ===== 1P ===== -->
         <div class="player p1" id="player1">
           <aside class="panel panel-stats" aria-label="1Pスコア">
-            <div class="online-name player-label-1">自分 <span>1P</span></div>
+            <div class="online-name player-label-1" id="selfNameLabel">自分</div>
             <div><span class="p-chip"><span class="player-label-1" id="chipName1">1P</span></span></div>
             <div class="stat-block online-score">
               <span class="stat-label">スコア</span>
@@ -1109,7 +1109,7 @@
         <!-- ===== 2P ===== -->
         <div class="player p2" id="player2" hidden>
           <aside class="panel panel-stats" aria-label="2Pスコア">
-            <div class="online-name player-label-2">相手 <span>2P</span></div>
+            <div class="online-name player-label-2" id="foeNameLabel">相手</div>
             <div><span class="p-chip"><span class="player-label-2" id="chipName2">2P</span></span></div>
             <div class="online-only foe-label">相手の盤面</div>
             <div class="stat-block online-score">
@@ -1493,6 +1493,7 @@
       var battleTarget = -1;
       var vsFoeOut = false;     // オンライン：相手が詰んだか
       var vsFoeFinal = null;    // オンライン：相手から届いた最終成績
+      var vsFoeName = "";       // オンライン：相手のニックネーム
       var vsResultShown = false;
       var vsFinalTimer = null;
 
@@ -2353,19 +2354,29 @@
       try {
         var savedNick = JSON.parse(localStorage.getItem(nickStorage));
         if (savedNick) {
-          nicknames.p1 = String(savedNick.p1 || "").slice(0, 8);
-          nicknames.p2 = String(savedNick.p2 || "").slice(0, 8);
+          nicknames.p1 = String(savedNick.p1 || "").slice(0, 6);
+          nicknames.p2 = String(savedNick.p2 || "").slice(0, 6);
         }
       } catch (e) { /* 保存が無ければ空欄（1P／2P表示） */ }
       function playerName(n) {
         var v = (n === 1 ? nicknames.p1 : nicknames.p2).trim();
         return v || (n === 1 ? "1P" : "2P");
       }
+      function myNick() { return nicknames.p1.trim().slice(0, 6); }
+      function escText(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+      function refreshFoeName() {
+        var f = document.getElementById("foeNameLabel");
+        if (f) f.textContent = vsFoeName || "相手";
+      }
       function refreshPlayerNames() {
         var c1 = document.getElementById("chipName1");
         var c2 = document.getElementById("chipName2");
         if (c1) c1.textContent = playerName(1);
         if (c2 && mode !== "online") c2.textContent = playerName(2);
+        var s = document.getElementById("selfNameLabel");
+        if (s) s.textContent = myNick() || "自分";
       }
       function bindNickInput(id, key) {
         var input = document.getElementById(id);
@@ -2373,7 +2384,7 @@
         input.value = nicknames[key];
         input.addEventListener("keydown", function (e) { e.stopPropagation(); });
         input.addEventListener("input", function () {
-          nicknames[key] = input.value.slice(0, 8);
+          nicknames[key] = input.value.slice(0, 6);
           try { localStorage.setItem(nickStorage, JSON.stringify(nicknames)); } catch (e) {}
           refreshPlayerNames();
         });
@@ -2954,6 +2965,7 @@
         if (role === "host" && !code) { code = netGenCode(); input.value = code; }
         if (code.length < 4) { netSetStatus("合言葉を4〜6文字で入力してください。"); return; }
         netLeave();
+        vsFoeName = ""; refreshFoeName();
         net.role = role; net.code = code;
         net.active = true; net.intentional = false;
         net.welcomed = false; net.notFoundShown = false;
@@ -2972,12 +2984,12 @@
         } else {
           netSetStatus("部屋を探しています…（合言葉「" + net.code + "」）");
           net.joinStart = Date.now(); net.joinCount = 0;
-          netSend({ t: "join" });
+          netSend({ t: "join", nm: myNick() });
           if (net.joinTimer) clearInterval(net.joinTimer);
           net.joinTimer = setInterval(function () {
             if (net.welcomed) { clearInterval(net.joinTimer); net.joinTimer = null; return; }
             net.joinCount++;
-            netSend({ t: "join" });
+            netSend({ t: "join", nm: myNick() });
             var elapsed = Date.now() - net.joinStart;
             if (elapsed > 20000 && !net.notFoundShown) {
               net.notFoundShown = true;
@@ -2993,15 +3005,19 @@
       }
       function netOnMessage(m) {
         if (!m || !m.t) return;
+        if (typeof m.nm === "string") {
+          var nmv = m.nm.trim().slice(0, 6);
+          if (nmv && nmv !== vsFoeName) { vsFoeName = nmv; refreshFoeName(); }
+        }
         if (m.t === "join") {
           if (net.role !== "host") return;
-          if (net.counting) { netSend({ t: "welcome", startAt: net.startAt, tg: net.matchTarget }); return; }
+          if (net.counting) { netSend({ t: "welcome", startAt: net.startAt, tg: net.matchTarget, nm: myNick() }); return; }
           if (gameState === "playing") return;
           net.startAt = Date.now() + 4000;
           // 指定しゃぷもちはホストが決めて両者で共有する（結果画面まで非公開）
           net.matchTarget = Math.floor(Math.random() * 4);
-          netSend({ t: "welcome", startAt: net.startAt, tg: net.matchTarget });
-          setTimeout(function () { if (net.counting) netSend({ t: "welcome", startAt: net.startAt, tg: net.matchTarget }); }, 700);
+          netSend({ t: "welcome", startAt: net.startAt, tg: net.matchTarget, nm: myNick() });
+          setTimeout(function () { if (net.counting) netSend({ t: "welcome", startAt: net.startAt, tg: net.matchTarget, nm: myNick() }); }, 700);
           netBeginCountdown(net.startAt);
         } else if (m.t === "welcome") {
           if (net.role !== "guest" || net.welcomed) return;
@@ -3040,7 +3056,9 @@
         setScreen("game");
         fitDesktopScreen();
         showOverlay(P1, {
-          title: "オンライン対戦", sub: "", score: false,
+          title: "オンライン対戦",
+          sub: vsFoeName ? escText(vsFoeName) + " さんと接続しました！" : "相手と接続しました！",
+          score: false,
           btn: { label: "お待ちください…", fn: function () {} }, btnB: null
         });
         if (net.cdTimer) clearInterval(net.cdTimer);
@@ -3072,7 +3090,7 @@
           for (var x = 0; x < COLS; x++) s += String(P1.grid[y][x] + 1);
         return {
           t: "snap", g: s, sc: P1.score, pd: P1.pending, mx: P1.maxChain, ph: P1.phase, et: P1.erasedTotal,
-          eb: P1.erasedByColor,
+          eb: P1.erasedByColor, nm: myNick(),
           pc: P1.piece ? [P1.piece.ax, P1.piece.ay, P1.piece.rot, P1.piece.cAxis, P1.piece.cChild] : null,
           wn: P1.wins, q: [P1.queue[0], P1.queue[1]]
         };
@@ -3095,7 +3113,7 @@
       }
       /* 自分の最終成績（星判定用）を相手へ送る */
       function netFinalMsg() {
-        return { t: "final", sc: P1.score, mx: P1.maxChain, eb: P1.erasedByColor.slice(), wn: P1.wins, out: !!P1.out };
+        return { t: "final", sc: P1.score, mx: P1.maxChain, eb: P1.erasedByColor.slice(), wn: P1.wins, out: !!P1.out, nm: myNick() };
       }
       /* 相手の最終成績が届いていれば即、まだなら少し待ってから結果を出す
          （待ちきれない場合はスナップショットの最新値で判定する） */
@@ -3118,12 +3136,12 @@
         else if (j.winner === "b") P2.wins = (fs.wn || 0) + 1;
         updateStats(P1);
         updateStats(P2);
-        var html = battleResultHTML(j, "1P（自分）", "2P（相手）");
+        var html = battleResultHTML(j, myNick() || "自分", vsFoeName || "相手");
         if (j.winner === "a") sndWin();
         else if (j.winner === "b") sndOver();
         else sndDraw();
         showOverlay(P1, {
-          title: resultTitle(j, true), winner: j.winner,
+          title: j.winner === "draw" ? "引き分け" : j.winner === "a" ? "勝ち！" : "負け！", winner: j.winner,
           sub: html,
           score: false, result: true,
           btn: { label: "もう一度（再戦）", fn: function () { netRematch(); } },
@@ -3178,7 +3196,7 @@
           var at = Date.now() + 3500;
           // 再戦でも指定しゃぷもちはホストが新しく決めて共有する
           net.matchTarget = Math.floor(Math.random() * 4);
-          netSend({ t: "start", at: at, tg: net.matchTarget });
+          netSend({ t: "start", at: at, tg: net.matchTarget, nm: myNick() });
           netBeginCountdown(at);
         }
       }
