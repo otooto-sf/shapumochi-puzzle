@@ -1587,7 +1587,10 @@
       }
       function hardDrop(p) {
         if (!playing(p)) return;
-        while (moveSilent(p, 0, 1)) { /* 落ちきるまで */ }
+        var dist = 0;
+        while (moveSilent(p, 0, 1)) { dist++; }
+        // 即時落下も、落とした段数ぶんスコアを加算する（高速落下と同じ1段1点）
+        if (dist > 0) { p.score += dist; updateStats(p); }
         lockPiece(p);
       }
 
