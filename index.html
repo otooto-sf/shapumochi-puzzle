@@ -1983,7 +1983,7 @@
         p.grid = newGrid();
         p.queue = [randomPair(), randomPair(), randomPair()];
         p.piece = null;
-        p.score = 0; p.erasedTotal = 0; p.maxChain = 0; p.chain = 0; p.playMs = 0;
+        p.score = 0; p.erasedTotal = 0; p.maxChain = 0; p.chain = 0; p.playMs = 0; p.lvShown = 1;
         p.phase = "ready";
         p.fallTimer = 0; p.lockTimer = 0; p.lockResets = 0; p.contactAge = null;
         p.popT = 0; p.settleT = 0; p.poppingCells = []; p.blastCenters = [];
@@ -2090,6 +2090,9 @@
       /* ================= 更新 ================= */
       function updatePlayer(p, dt) {
         p.playMs = (p.playMs || 0) + dt;
+        var lvNow = levelOf(p);
+        if (p.lvShown === undefined) p.lvShown = lvNow;
+        else if (lvNow > p.lvShown) { p.lvShown = lvNow; showTextPopup(p, "レベルアップ！"); updateStats(p); }
         if (p.phase === "fall" && p.piece) {
           var soft = p.touchSoft || p.swipeSoft || p.softKeys.size > 0;
           var interval = soft ? 28 : fallInterval(p);
