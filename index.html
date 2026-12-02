@@ -1392,6 +1392,10 @@
           beep(1975, 0.16, "square", 0.055, 0.31);
         }
       }
+      function sndOjamaIn() {
+        // おじゃま予告が付いたときの、小さく短い「ぶっ」
+        beep(172, 0.06, "triangle", 0.034, 0, 86);
+      }
       function sndOjama() {
         beep(244, 0.044, "triangle", 0.065, 0, 120);
         beep(155, 0.082, "triangle", 0.059, 0.05, 70);
@@ -1837,6 +1841,7 @@
             } else {
               opponentOf(p).pending += atk;
               updateStats(opponentOf(p));
+              sndOjamaIn();
             }
           }
           // 自分に残った予告はここで落とす
@@ -3032,7 +3037,7 @@
           // 対戦中だけミラーへ反映する（終了後の遅延スナップで結果表示を上書きしない）
           if (mode === "online" && gameState === "playing") netApplySnap(m);
         } else if (m.t === "atk") {
-          if (mode === "online" && gameState === "playing") { P1.pending += (m.n | 0); updateStats(P1); }
+          if (mode === "online" && gameState === "playing") { P1.pending += (m.n | 0); updateStats(P1); if ((m.n | 0) > 0) sndOjamaIn(); }
         } else if (m.t === "out") {
           netRemoteOut();
         } else if (m.t === "final") {
