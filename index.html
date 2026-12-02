@@ -243,6 +243,8 @@
       .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
       .opt-row .btn { width: auto; min-width: 150px; }
       .opt-note { color: #c6cede; font-size: 12px; }
+      .nick-input { width: 150px; padding: 7px 9px; background: #202038; color: #f2f4fa; border: 2px solid #4a4a72; border-radius: 0; font: inherit; font-size: 14px; }
+      .nick-input:focus { outline: 2px solid #ffcc69; outline-offset: 1px; }
       .chain-popup {
         position: absolute; left: 50%; top: 34%;
         transform: translate(-50%, -50%) scale(0.6);
@@ -1008,6 +1010,9 @@
                 <div class="view-body">
                   <div class="opt-row"><span>効果音（サウンド）</span><button class="btn dot" id="optSoundBtn" type="button">サウンド ON</button></div>
                   <p class="opt-note">ゲーム中の効果音を切り替えます。</p>
+                  <div class="opt-row"><span>1Pのニックネーム</span><input class="nick-input" id="nickInput1" type="text" maxlength="8" placeholder="1P" autocomplete="off" /></div>
+                  <div class="opt-row"><span>2Pのニックネーム</span><input class="nick-input" id="nickInput2" type="text" maxlength="8" placeholder="2P" autocomplete="off" /></div>
+                  <p class="opt-note">2人プレイで表示される名前です（8文字まで）。空欄にすると「1P」「2P」と表示されます。入力した名前はこのブラウザに保存されます。</p>
                   <section class="key-settings" aria-labelledby="keySettingsTitle">
                     <h4 id="keySettingsTitle">キー設定</h4>
                     <p>「追加」を選んでキーを押します。登録したキーは個別に削除できます。</p>
@@ -1051,7 +1056,7 @@
         <div class="player p1" id="player1">
           <aside class="panel panel-stats" aria-label="1Pスコア">
             <div class="online-name player-label-1">自分 <span>1P</span></div>
-            <div><span class="p-chip"><span class="player-label-1">1P</span></span></div>
+            <div><span class="p-chip"><span class="player-label-1" id="chipName1">1P</span></span></div>
             <div class="stat-block online-score">
               <span class="stat-label">スコア</span>
               <span class="stat-number" id="score1">0</span>
@@ -1105,7 +1110,7 @@
         <div class="player p2" id="player2" hidden>
           <aside class="panel panel-stats" aria-label="2Pスコア">
             <div class="online-name player-label-2">相手 <span>2P</span></div>
-            <div><span class="p-chip"><span class="player-label-2">2P</span></span></div>
+            <div><span class="p-chip"><span class="player-label-2" id="chipName2">2P</span></span></div>
             <div class="online-only foe-label">相手の盤面</div>
             <div class="stat-block online-score">
               <span class="stat-label">スコア</span>
@@ -1923,8 +1928,9 @@
         return ' <span class="rstar">' + s + "</span>";
       }
       function battleResultHTML(j, aName, bName) {
-        aName = '<span class="player-label-1">' + aName + '</span>';
-        bName = '<span class="player-label-2">' + bName + '</span>';
+        var escName = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+        aName = '<span class="player-label-1">' + escName(aName) + '</span>';
+        bName = '<span class="player-label-2">' + escName(bName) + '</span>';
         var h = '<div class="result-box">';
         h += '<div class="result-target"><canvas class="mascot-canvas" data-color="' + battleTarget +
           '" width="128" height="128" aria-hidden="true"></canvas><span>指定しゃぷもち：' + CHAR_NAMES[battleTarget] + '</span></div>';
@@ -1943,7 +1949,7 @@
       function resultTitle(j, local) {
         if (j.winner === "draw") return "引き分け";
         if (local) return j.winner === "a" ? "自分の勝利！" : "相手の勝利！";
-        return j.winner === "a" ? "1Pの勝利！" : "2Pの勝利！";
+        return j.winner === "a" ? playerName(1) + "の勝利！" : playerName(2) + "の勝利！";
       }
       function showVsResult() {
         var j = judgeStats(statsOf(P1), statsOf(P2));
@@ -1953,7 +1959,7 @@
         updateStats(P2);
         showOverlay(P1, {
           title: resultTitle(j, false), winner: j.winner,
-          sub: battleResultHTML(j, "1P", "2P"),
+          sub: battleResultHTML(j, playerName(1), playerName(2)),
           score: false, result: true,
           btn: { label: "もう一度", fn: function () { startGame("vs"); } },
           btnB: { label: "タイトルに戻る", fn: toTitle }
@@ -1985,6 +1991,7 @@
         document.getElementById("hiscoreBlock1").style.display = m !== "solo" ? "none" : "";
         resetPlayer(P1);
         resetPlayer(P2);
+        refreshPlayerNames();
         // 対戦の指定しゃぷもちを決める（結果画面まで非公開）。
         // オンラインではホストが決めたものを共有する
         battleTarget = Math.floor(Math.random() * 4);
@@ -2339,6 +2346,41 @@
         e.currentTarget.blur();
         setSound(!soundOn);
       });
+
+      /* ニックネーム（1P/2P）：ブラウザに保存し、2人プレイの表示名に使う */
+      var nickStorage = "shapumochi-nicknames-v1";
+      var nicknames = { p1: "", p2: "" };
+      try {
+        var savedNick = JSON.parse(localStorage.getItem(nickStorage));
+        if (savedNick) {
+          nicknames.p1 = String(savedNick.p1 || "").slice(0, 8);
+          nicknames.p2 = String(savedNick.p2 || "").slice(0, 8);
+        }
+      } catch (e) { /* 保存が無ければ空欄（1P／2P表示） */ }
+      function playerName(n) {
+        var v = (n === 1 ? nicknames.p1 : nicknames.p2).trim();
+        return v || (n === 1 ? "1P" : "2P");
+      }
+      function refreshPlayerNames() {
+        var c1 = document.getElementById("chipName1");
+        var c2 = document.getElementById("chipName2");
+        if (c1) c1.textContent = playerName(1);
+        if (c2 && mode !== "online") c2.textContent = playerName(2);
+      }
+      function bindNickInput(id, key) {
+        var input = document.getElementById(id);
+        if (!input) return;
+        input.value = nicknames[key];
+        input.addEventListener("keydown", function (e) { e.stopPropagation(); });
+        input.addEventListener("input", function () {
+          nicknames[key] = input.value.slice(0, 8);
+          try { localStorage.setItem(nickStorage, JSON.stringify(nicknames)); } catch (e) {}
+          refreshPlayerNames();
+        });
+      }
+      bindNickInput("nickInput1", "p1");
+      bindNickInput("nickInput2", "p2");
+      refreshPlayerNames();
 
       /* メニューやオプションなど、ボタン操作全般に決定音を付ける
          （サウンド切替ボタンは setSound 側の音があるので除く） */
