@@ -1438,9 +1438,9 @@
         return g;
       }
       function randomPair() {
-        // 低確率（各1個につき約3%）で、色なしの特殊ピース「爆弾」になる
+        // 低確率（各1個につき約1%）で、色なしの特殊ピース「爆弾」になる
         function roll() {
-          return Math.random() < 0.03 ? BOMB : Math.floor(Math.random() * 4);
+          return Math.random() < 0.01 ? BOMB : Math.floor(Math.random() * 4);
         }
         return [roll(), roll()];
       }
