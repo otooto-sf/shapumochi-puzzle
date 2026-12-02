@@ -2630,13 +2630,10 @@
           }
         }
 
-        // 落下中のしゃぷもち
+        // 落下中のしゃぷもち（全消しモードも通常プレイと同じくマス目ごとに落ちる）
         if (p.phase === "fall" && p.piece) {
-          var fallOffset = mode === "puzzle" && !reduceMotion.matches && !isGrounded(p)
-            ? p.fallTimer / PUZZLE_FALL_INTERVAL * CELL
-            : 0;
           pieceCells(p.piece).forEach(function (c) {
-            drawCell(ctx, c.color, c.x * CELL, (c.y - HIDDEN) * CELL + fallOffset, CELL);
+            drawCell(ctx, c.color, c.x * CELL, (c.y - HIDDEN) * CELL, CELL);
           });
         }
 
