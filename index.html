@@ -2878,7 +2878,7 @@
           rankRegisterBest.hidden = !qualifiesForRanking(rows, m, best);
           rankRegisterBest.textContent = "ハイスコア " + best.toLocaleString("ja-JP") + " を登録";
           rankStatus.textContent = rows.length ? "" : "まだ記録がありません。";
-          rows.forEach(function (entry) {
+          rows.slice(0, 10).forEach(function (entry) {
             var row = document.createElement("li");
             var name = document.createElement("span");
             var score = document.createElement("strong");
