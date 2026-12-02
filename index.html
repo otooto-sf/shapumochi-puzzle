@@ -569,10 +569,11 @@
           grid-template-areas: "stats board next" ". guide .";
           grid-template-rows: auto auto; row-gap: 12px;
         }
-        body.vs .player { grid-template-columns: 138px 288px 76px; }
+        body.vs .players { gap: 12px; }
+        body.vs .player { grid-template-columns: 138px 288px 76px; column-gap: 12px; }
         body.vs .p2 {
-          grid-template-columns: 76px 288px 138px;
-          grid-template-areas: "next board stats" ". guide .";
+          grid-template-columns: 288px 76px 138px;
+          grid-template-areas: "board next stats" "guide . .";
         }
         .player .panel-stats, .player .panel-next { width: 100%; }
         .panel-stats { grid-area: stats; }
@@ -689,6 +690,7 @@
           padding: 0 6px; color: #ff9290; background: var(--screen);
           font-size: 10px; line-height: 13px;
         }
+        body.online .touch-controls .control-owner { display: none; }
         body.online .wrap { display: flex; flex-direction: column; height: 100dvh; }
         body.online .screen-game { display: flex; flex-direction: column; flex: 1; min-height: 0; }
         body.online .play-area { display: block; flex: 1 1 0; min-height: 0; container-type: size; }
@@ -2006,7 +2008,7 @@
         if (vsFinalTimer) { clearTimeout(vsFinalTimer); vsFinalTimer = null; }
         paused = false;
         gameState = "playing";
-        pauseBtn.hidden = false;
+        pauseBtn.hidden = m === "online";
         pauseBtn.textContent = "ポーズ";
         hideOverlay(P1);
         hideOverlay(P2);
@@ -2281,7 +2283,7 @@
         p.els.overlay.classList.toggle("result-overlay", !!cfg.result);
         var container = cfg.result ? document.querySelector(".players") : p.board.parentElement;
         if (p.els.overlay.parentElement !== container) container.append(p.els.overlay);
-        pauseBtn.hidden = gameState !== "playing";
+        pauseBtn.hidden = gameState !== "playing" || mode === "online";
         p.els.ovTitle.textContent = cfg.title;
         p.els.ovTitle.classList.toggle("player-label-1", cfg.winner === "a");
         p.els.ovTitle.classList.toggle("player-label-2", cfg.winner === "b");
@@ -2319,6 +2321,7 @@
 
       var pauseBtn = document.getElementById("pauseBtn");
       function togglePause() {
+        if (mode === "online") return; // オンライン対戦中はポーズできない
         if (gameState !== "playing") return;
         paused = !paused;
         clearTouchInput();
