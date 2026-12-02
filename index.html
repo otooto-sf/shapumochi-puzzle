@@ -2382,9 +2382,12 @@
       bindNickInput("nickInput2", "p2");
       refreshPlayerNames();
 
-      /* メニューやオプションなど、ボタン操作全般に決定音を付ける
-         （サウンド切替ボタンは setSound 側の音があるので除く） */
+      /* タイトル画面（メニューやオプション）でのボタン操作にだけ決定音を付ける。
+         ゲーム中のボタンには付けない（プレイ中の音は従来どおり）。
+         サウンド切替ボタンは setSound 側の音があるので除く */
       document.addEventListener("click", function (e) {
+        var st = document.getElementById("screenTitle");
+        if (!st || st.hidden) return;
         var t = e.target;
         var b = t && t.closest ? t.closest("button") : null;
         if (!b || b.disabled || b.id === "optSoundBtn") return;
