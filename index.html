@@ -1078,7 +1078,7 @@
                   </section>
                   <section class="help-section">
                     <h4>PC・スマホの操作</h4>
-                    <p>回転は時計回りです。PCはオプションでキーを変更できます。ポーズは画面のボタン、または P／Esc。</p>
+                    <p>回転は時計回りです。縦向きで回転できない細い場所では、回転ボタンを押すと上下が入れ替わります。PCはオプションでキーを変更できます。ポーズは画面のボタン、または P／Esc。</p>
                     <div class="key-reference" data-key-reference="solo"></div>
                     <div class="key-reference" data-key-reference="versus1"></div>
                     <div class="key-reference" data-key-reference="versus2"></div>
@@ -1738,6 +1738,15 @@
             sndRotate();
             return;
           }
+        }
+        // クイックターン（ぷよぷよ通の仕様）: 縦向きで回転できない細い場所では、
+        // 回転ボタンを押すとその場で上下を入れ替える
+        if (p.piece.rot % 2 === 0) {
+          var flipped = clonePiece(p.piece, 0, 0);
+          flipped.cAxis = p.piece.cChild;
+          flipped.cChild = p.piece.cAxis;
+          adjustPiece(p, flipped);
+          sndRotate();
         }
       }
       function hardDrop(p) {
