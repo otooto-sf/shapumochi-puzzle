@@ -1655,13 +1655,14 @@
       function isVersus() { return mode === "vs" || mode === "online"; }
       function activePlayers() { return mode === "vs" ? [P1, P2] : [P1]; }
       function opponentOf(p) { return p === P1 ? P2 : P1; }
-      function levelOf(p) { return 1 + Math.floor((p.playMs || 0) / 30000); }
+      var MAX_LEVEL = 20; // レベルは20が上限。レベル20で最速になり、それ以上は上がらない
+      function levelOf(p) { return Math.min(MAX_LEVEL, 1 + Math.floor((p.playMs || 0) / 30000)); }
       var LOCK_DELAY = 400, LOCK_RESETS = 5, LOCK_LIMIT = 1200;
       var POP_DURATION = 380;
-      var PUZZLE_FALL_INTERVAL = 645; // 通常プレイのレベル2と同じ落下速度（700 - 55）
+      var PUZZLE_FALL_INTERVAL = 664; // 通常プレイのレベル2と同じ落下速度（700 - 36）
       function fallInterval(p) {
         if (mode === "puzzle") return PUZZLE_FALL_INTERVAL;
-        return Math.max(17, 700 - (levelOf(p) - 1) * 55); // 本家ぷよぷよ通の上限（1マス/1フレーム≒16.7ミリ秒）で頭打ち
+        return Math.max(17, 700 - (levelOf(p) - 1) * 36); // レベル20で本家ぷよぷよ通の上限（1マス/1フレーム≒16.7ミリ秒）に到達
       }
 
       /* スコアのボーナス表。
@@ -2472,7 +2473,7 @@
         } else {
           p.playMs += dt;
           var lvNow = levelOf(p);
-          if (lvNow > p.lvShown) { p.lvShown = lvNow; showTextPopup(p, "レベルアップ！"); updateStats(p); }
+          if (lvNow > p.lvShown) { p.lvShown = lvNow; showTextPopup(p, lvNow >= MAX_LEVEL ? "レベル最大！" : "レベルアップ！"); updateStats(p); }
         }
         if (p.phase === "fall" && p.piece) {
           var soft = p.touchSoft || p.swipeSoft || p.softKeys.size > 0;
@@ -2681,7 +2682,8 @@
         p.els.score.textContent = p.score;
         if (p.els.hiscore) p.els.hiscore.textContent = Math.max(mode === "puzzle" ? puzzleBest : hiscore, p.score);
         if (p.els.win) p.els.win.textContent = p.wins;
-        p.els.level.textContent = levelOf(p);
+        var lvDisp = levelOf(p);
+        p.els.level.textContent = lvDisp >= MAX_LEVEL ? lvDisp + "（最大）" : lvDisp;
         p.els.maxchain.textContent = p.maxChain;
         if (p.els.ojama) p.els.ojama.textContent = p.pending;
       }
