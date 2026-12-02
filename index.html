@@ -166,12 +166,11 @@
       .p-chip {
         display: inline-block;
         font-size: 13px; font-weight: 900; letter-spacing: 0.1em;
-        color: #ffffff; background: var(--accent);
+        background: var(--panel-in);
         border: 3px solid var(--panel-border);
         padding: 2px 10px; margin-bottom: 8px;
         box-shadow: 3px 3px 0 var(--shadow);
       }
-      .p2 .p-chip { background: var(--accent2); }
       .panel-stats { width: 168px; display: flex; flex-direction: column; gap: 10px; }
       .panel-next { width: 112px; text-align: center; }
       body.vs .panel-stats { width: 138px; }
@@ -333,7 +332,7 @@
       }
 
       /* ---------- 小さい画面（スマホ）：ゲームを1画面（100dvh）に収める ---------- */
-      @media (max-width: 760px) {
+      @media (max-width: 760px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
         body { overflow-x: hidden; }
         .wrap {
           display: flex; flex-direction: column;
@@ -480,7 +479,7 @@
       .result-verdict { margin-top: 2px; font-weight: 900; color: #ffd83d; }
       /* スマホでは結果画面だけ盤面から切り離し、画面幅いっぱいのシートで出す
          （対戦時は盤面が半分幅で、表が読めなくなるため） */
-      @media (max-width: 760px) {
+      @media (max-width: 760px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
         .overlay.result-overlay {
           position: fixed; left: 8px; right: 8px; top: 50%; bottom: auto;
           transform: translateY(-50%); height: auto;
@@ -492,7 +491,7 @@
       }
 
       /* スマホ：タイトル画面（ロゴ＋メニュー6項目）をスクロールなしで1画面に収める */
-      @media (max-width: 760px) {
+      @media (max-width: 760px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
         .overlay { gap: 6px; padding: 8px; }
         .overlay .btn { min-height: 2.75rem; padding: 6px 8px; font-size: 14px; min-width: 150px; }
         .overlay .btn.btn-long { font-size: 11.5px; }
@@ -526,7 +525,7 @@
       .title-panel .btn.btn-long { font-size: 13px; letter-spacing: 0.02em; }
       .title-menu .btn.primary { animation: presshint 0.8s steps(2, jump-none) infinite; }
       @media (prefers-reduced-motion: reduce) { .title-menu .btn.primary { animation: none; } }
-      @media (max-width: 760px) {
+      @media (max-width: 760px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
         .screen-title { flex: 1 1 auto; min-height: 0; width: 100%; }
         .title-panel { flex: 1 1 auto; min-height: 0; height: 100%; max-height: none; gap: 6px; padding: 10px; }
         .title-menu { gap: 8px; }
@@ -534,6 +533,92 @@
         .title-panel .btn.btn-long { font-size: 11.5px; }
         .title-sub { font-size: 11px; line-height: 1.5; }
         .screen-game { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; width: 100%; }
+      }
+
+      :root { --player1: #993038; --player2: #245ba0; }
+      @media (prefers-color-scheme: dark) {
+        :root { --player1: #ff9290; --player2: #91c5ff; }
+      }
+      .overlay, .title-panel { --player1: #ff9290; --player2: #91c5ff; }
+      .player-label-1 { color: var(--player1); }
+      .player-label-2, .foe-label { color: var(--player2); }
+      .key-guide { display: none; }
+      .key-guide dl, .key-reference dl { margin: 0; }
+      .key-guide dl div, .key-reference dl div {
+        display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px;
+      }
+      .key-guide dd, .key-reference dd { margin: 0; overflow-wrap: anywhere; }
+      .key-guide dt, .key-reference dt { font-weight: 900; }
+      .key-settings { border-top: 2px solid currentColor; margin-top: 14px; padding-top: 10px; }
+      .key-settings label { display: block; margin: 4px 0; }
+      .key-settings select {
+        font: inherit; color: var(--ink); background: var(--btn); border: 2px solid var(--panel-border);
+        padding: 6px; max-width: 100%;
+      }
+      .key-settings .key-row {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        padding: 5px 0; border-bottom: 1px solid rgba(242, 244, 250, 0.35);
+      }
+      .key-row strong { margin-right: auto; }
+      .key-settings .btn {
+        min-width: 0; width: auto; max-width: 100%; min-height: 2rem;
+        font-size: 12px; padding: 3px 6px; text-shadow: none;
+      }
+      #keyStatus { min-height: 2em; color: #ffd83d; }
+      .overlay { justify-content: safe center; }
+      .ov-sub { width: 100%; }
+      .board { aspect-ratio: 1 / 2; }
+      @media not (pointer: coarse) {
+        .wrap {
+          display: grid; justify-items: center; align-items: center;
+          width: 100%; max-width: none; height: 100vh; height: 100dvh; padding: 0;
+        }
+        .screen-title, .screen-game { min-width: 0; min-height: 0; }
+        .title-panel { width: min(620px, 95vw); max-width: none; max-height: calc(100dvh - 24px); }
+        .title-panel.menu-panel { width: 460px; max-height: none; }
+        .players { width: max-content; flex-wrap: nowrap; }
+        .player {
+          display: grid; grid-template-columns: 150px 312px 88px;
+          grid-template-areas: "stats board next" ". guide .";
+          grid-template-rows: auto auto; row-gap: 12px;
+        }
+        body.vs .player { grid-template-columns: 138px 288px 76px; }
+        body.vs .p2 {
+          grid-template-columns: 76px 288px 138px;
+          grid-template-areas: "next board stats" ". guide .";
+        }
+        .player .panel-stats, .player .panel-next { width: 100%; }
+        .panel-stats { grid-area: stats; }
+        .panel-next { grid-area: next; }
+        .player .board-wrap { grid-area: board; width: 100%; }
+        .key-guide {
+          display: block; grid-area: guide; padding: 6px 10px; font-size: 12px; line-height: 1.5;
+        }
+        .key-guide { min-width: 0; }
+        .key-guide dl { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+        .key-guide dl div:last-child { grid-column: 1 / -1; }
+        body.online .p2 .key-guide { display: none; }
+      }
+      @media (max-height: 460px) and (pointer: coarse) {
+        .title-panel > .logo-canvas { width: 98px; }
+        .title-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .title-menu .title-sub { grid-column: 1 / -1; }
+        .title-panel .title-menu .btn { min-width: 0; }
+      }
+      @media (max-height: 460px) and (orientation: landscape) and (pointer: coarse) {
+        .touch-controls { max-width: 420px; }
+        .player, body.vs .player {
+          grid-template-columns: minmax(66px, 1fr) auto minmax(48px, 1fr);
+          grid-template-rows: minmax(0, 1fr);
+          grid-template-areas: "stats board next";
+        }
+        .panel-stats { align-self: start; padding: 6px; gap: 3px 8px; }
+        body.vs .board-wrap { height: min(100%, 100vw - 320px); }
+        body.vs .panel-next { flex-direction: column; align-self: start; }
+        #overlay1:not([hidden]) {
+          position: fixed; inset: 8px 14%; height: auto; max-height: none; transform: none; z-index: 70;
+        }
+        #overlay2 { display: none; }
       }
     </style>
   </head>
@@ -560,25 +645,16 @@
                   <p>得点 ＝ 消した数 × 10 ×（連鎖ボーナス＋連結ボーナス＋色数ボーナス）で計算します（ボーナス合計が0のときは1倍）。早く落とすと落下ボーナス（1段につき1点）、全部消すと全消しボーナス2100点が入ります。対戦では、得点70点ごとにおじゃま1個が発生します（端数は次の消去に繰り越し）。</p>
                   <h4>爆弾しゃぷもち</h4>
                   <p>まれに（1個につき約3%）、色のない黒い「爆弾」がまざって落ちてきます。爆弾のとなりでしゃぷもちが消えると爆発して、その縦1列と横1行にあるしゃぷもちが全部消えます（十字消し）。範囲に別の爆弾があれば連鎖して爆発します。おじゃま（岩）は爆発では消えません。爆発で消えたしゃぷもちは通常の計算には入れず、「消した数×10×消した数」という特別な計算でスコアになります（たくさん消すほど1個あたりの価値が上がって大きく伸びます）。</p>
-                  <h4>1Pの操作（キーボード）</h4>
-                  <table>
-                    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>左右に移動</td></tr>
-                    <tr><td><kbd>↓</kbd></td><td>ソフトドロップ（押しているあいだ速く落ちる）</td></tr>
-                    <tr><td><kbd>↑</kbd> / <kbd>X</kbd></td><td>回転（時計回りのみ）</td></tr>
-                    <tr><td><kbd>Space</kbd></td><td>ハードドロップ（一気に落とす）</td></tr>
-                    <tr><td><kbd>P</kbd></td><td>ポーズ</td></tr>
-                  </table>
+                  <h4>キーボード操作</h4>
+                  <p>早く落とすときは高速落下キーを押し続けます。即時落下キーを押すと一気に落ちます。回転は時計回りです。ポーズは P または Esc。キーはオプションで変更できます。</p>
+                  <div class="key-reference" data-key-reference="solo"></div>
+                  <div class="key-reference" data-key-reference="versus1"></div>
+                  <div class="key-reference" data-key-reference="versus2"></div>
                   <h4>2にんプレイ（PC1台でたいせん）</h4>
-                  <p>1台のPCで、同じキーボードを使って2人で対戦します（オンライン対戦ではありません）。1Pは矢印キー、2Pは下のキーで操作します。たくさん消したり連鎖したりすると、相手の盤面に灰色の「おじゃま」が降ります。</p>
-                  <p>勝敗は少し特殊です。どちらかが積み上がると対戦終了。そのあと結果画面で、①ゲームの勝敗（勝った方に星2つ）②最大連鎖 ③スコア ④指定しゃぷもちを消した数（開始時にランダムで決まり、結果画面で発表されます）の4項目を比べて星を取り合い、星の合計が多い方の勝ちになります（同点なら引き分け）。</p>
-                  <table>
-                    <tr><td><kbd>A</kbd> <kbd>D</kbd></td><td>2P：左右に移動</td></tr>
-                    <tr><td><kbd>S</kbd></td><td>2P：ソフトドロップ</td></tr>
-                    <tr><td><kbd>W</kbd></td><td>2P：ハードドロップ</td></tr>
-                    <tr><td><kbd>G</kbd></td><td>2P：回転（時計回りのみ）</td></tr>
-                  </table>
+                  <p>1台のPCで、同じキーボードを使って2人で対戦します。たくさん消したり連鎖したりすると、相手の盤面に灰色の「おじゃま」が降ります。</p>
+                  <p>どちらかが積み上がると対戦終了。結果画面で、①ゲームの勝敗（勝った方に星2つ）②最大連鎖 ③スコア ④指定しゃぷもちを消した数の4項目を比べます。指定しゃぷもちは開始時にランダムで決まり、結果画面で発表されます。星の合計が多い方の勝ちで、同点は引き分けです。</p>
                   <h4>オンラインたいせん（あいことば）</h4>
-                  <p>タイトル画面の「オンラインたいせん（あいことば）」から、離れた相手とスマホ同士（PCでも可）で対戦できます。片方が「へやをつくる」であいことば（4〜6文字）を決めて相手に伝え、もう片方が「へやにはいる」で同じあいことばを入力すると、カウントダウンのあと同時に対戦が始まります。ルールは2にんプレイと同じで、連鎖すると相手におじゃまが送られます。操作は1Pと同じです（回転は時計回りのみ）。</p>
+                  <p>タイトル画面の「オンラインたいせん（あいことば）」から、離れた相手とスマホ同士（PCでも可）で対戦できます。片方が「へやをつくる」であいことば（4〜6文字）を決めて相手に伝え、もう片方が「へやにはいる」で同じあいことばを入力すると、カウントダウンのあと同時に対戦が始まります。ルールは2にんプレイと同じで、連鎖すると相手におじゃまが送られます。操作は1にんプレイと同じです（回転は時計回りのみ）。</p>
                   <h4>タッチボタン（スマホ・タブレット）</h4>
                   <p>画面の下のボタンでも操作できます。ボタンは4つです：◀ ▶（左右に移動）、↻（回転）、▼（押しているあいだ速く落ちる）。盤面をタップすると回転、下フリックでハードドロップもできます。</p>
                 </div>
@@ -602,6 +678,19 @@
                 <div class="view-body">
                   <div class="opt-row"><span>効果音（サウンド）</span><button class="btn dot" id="optSoundBtn" type="button">サウンド OFF</button></div>
                   <p class="opt-note">ゲーム中の効果音の あり／なし を切り替えます。</p>
+                  <section class="key-settings" aria-labelledby="keySettingsTitle">
+                    <h4 id="keySettingsTitle">キー設定</h4>
+                    <p>「追加」を選んでキーを押します。登録したキーは個別に削除できます。</p>
+                    <label for="keyProfile">設定するプレイヤー</label>
+                    <select id="keyProfile">
+                      <option value="solo">1にんプレイ・オンライン</option>
+                      <option value="versus1">2にんプレイ・1P</option>
+                      <option value="versus2">2にんプレイ・2P</option>
+                    </select>
+                    <div id="keyRows"></div>
+                    <p id="keyStatus" role="status"></p>
+                    <button class="btn" id="keyReset" type="button">キー設定を初期化</button>
+                  </section>
                   <p class="font-credit">フォント：ラノベPOP</p>
                 </div>
                 <button class="btn dot" id="titleOptionBack" type="button">◀ もどる</button>
@@ -629,7 +718,7 @@
         <!-- ===== 1P ===== -->
         <div class="player p1" id="player1">
           <aside class="panel panel-stats" aria-label="1Pスコア">
-            <div><span class="p-chip"><canvas class="dotcv" data-dotlabel="1P" data-dots="3" data-color="white" data-dotshadow role="img" aria-label="1P"></canvas></span></div>
+            <div><span class="p-chip"><canvas class="dotcv" data-dotlabel="1P" data-dots="3" data-color="player1" role="img" aria-label="1P"></canvas></span></div>
             <div class="stat-block">
               <canvas class="dotcv lbl" data-dotlabel="SCORE" data-dots="2" role="img" aria-label="SCORE"></canvas>
               <canvas class="dotcv" id="score1" role="img" aria-label="スコア"></canvas>
@@ -676,12 +765,13 @@
             <canvas class="next-canvas" id="next1a" width="64" height="128"></canvas>
             <canvas class="next-canvas second" id="next1b" width="64" height="128"></canvas>
           </aside>
+          <aside class="panel key-guide" id="keyGuide1" aria-label="1Pキー操作"></aside>
         </div>
 
         <!-- ===== 2P ===== -->
         <div class="player p2" id="player2" hidden>
           <aside class="panel panel-stats" aria-label="2Pスコア">
-            <div><span class="p-chip"><canvas class="dotcv" data-dotlabel="2P" data-dots="3" data-color="white" data-dotshadow role="img" aria-label="2P"></canvas></span></div>
+            <div><span class="p-chip"><canvas class="dotcv" data-dotlabel="2P" data-dots="3" data-color="player2" role="img" aria-label="2P"></canvas></span></div>
             <div class="online-only foe-label">あいての盤面</div>
             <div class="stat-block">
               <canvas class="dotcv lbl" data-dotlabel="SCORE" data-dots="2" role="img" aria-label="SCORE"></canvas>
@@ -724,12 +814,13 @@
             <canvas class="next-canvas" id="next2a" width="64" height="128"></canvas>
             <canvas class="next-canvas second" id="next2b" width="64" height="128"></canvas>
           </aside>
+          <aside class="panel key-guide" id="keyGuide2" aria-label="2Pキー操作"></aside>
         </div>
       </div>
 
       <!-- ===== タッチボタン 1P ===== -->
       <div class="touch-controls" aria-label="1Pタッチ操作">
-        <span class="tc-name"><canvas class="dotcv" data-dotlabel="1P" data-dots="2" role="img" aria-label="1P"></canvas></span>
+        <span class="tc-name"><canvas class="dotcv" data-dotlabel="1P" data-dots="2" data-color="player1" role="img" aria-label="1P"></canvas></span>
         <div class="tc-group">
           <button class="tc-btn" id="tcLeft" type="button" aria-label="左へ移動">◀</button>
           <button class="tc-btn" id="tcRight" type="button" aria-label="右へ移動">▶</button>
@@ -742,7 +833,7 @@
 
       <!-- ===== タッチボタン 2P（対戦時のみ） ===== -->
       <div class="touch-controls p2tc" aria-label="2Pタッチ操作">
-        <span class="tc-name"><canvas class="dotcv" data-dotlabel="2P" data-dots="2" role="img" aria-label="2P"></canvas></span>
+        <span class="tc-name"><canvas class="dotcv" data-dotlabel="2P" data-dots="2" data-color="player2" role="img" aria-label="2P"></canvas></span>
         <div class="tc-group">
           <button class="tc-btn" id="tc2Left" type="button" aria-label="2P左へ移動">◀</button>
           <button class="tc-btn" id="tc2Right" type="button" aria-label="2P右へ移動">▶</button>
@@ -1031,7 +1122,10 @@
       function drawStaticText() {
         document.querySelectorAll("[data-dotlabel]").forEach(function (cv) {
           var c = cv.getAttribute("data-color");
-          var color = c === "white" ? "#ffffff" : c === "ink" ? inkColor() : subColor();
+          var color = c === "ink" ? inkColor() : subColor();
+          if (c === "player1" || c === "player2") {
+            color = getComputedStyle(cv).getPropertyValue("--" + c).trim();
+          }
           drawDotText(cv, cv.getAttribute("data-dotlabel"),
             parseInt(cv.getAttribute("data-dots") || "2", 10), color,
             cv.hasAttribute("data-dotshadow"));
@@ -1170,7 +1264,8 @@
           phase: "ready", // ready | fall | pop | settle | over | done
           fallTimer: 0, lockTimer: 0, lockResets: 0, grounded: false,
           popT: 0, settleT: 0, poppingCells: [],
-          soft: false,
+          touchSoft: false,
+          softKeys: new Set(),
           pending: 0,   // 自分に降る予定のおじゃま
           attackPool: 0 // この連鎖で生んだ攻撃（未送信分）
         };
@@ -1592,6 +1687,8 @@
         return ' <span class="rstar">' + s + "</span>";
       }
       function battleResultHTML(j, aName, bName) {
+        aName = '<span class="player-label-1">' + aName + '</span>';
+        bName = '<span class="player-label-2">' + bName + '</span>';
         var h = '<div class="result-box">';
         h += '<div class="result-target">指定しゃぷもちは「' + CHAR_NAMES[battleTarget] + '」でした！</div>';
         h += '<table class="result-table"><tr><th></th><th>' + aName + "</th><th>" + bName + "</th></tr>";
@@ -1615,7 +1712,7 @@
         updateStats(P1);
         updateStats(P2);
         var html = battleResultHTML(j, "1P", "2P");
-        var verdict = j.winner === "draw" ? "星の数は同点。ひきわけです。" : (j.winner === "a" ? "1P" : "2P") + "の かち！";
+        var verdict = j.winner === "draw" ? "星の数は同点。ひきわけです。" : (j.winner === "a" ? '<span class="player-label-1">1P</span>' : '<span class="player-label-2">2P</span>') + "の かち！";
         [[P1, "a"], [P2, "b"]].forEach(function (pair) {
           var title = j.winner === "draw" ? "ひきわけ" : j.winner === pair[1] ? "かち！" : "まけ…";
           showOverlay(pair[0], {
@@ -1638,7 +1735,7 @@
         p.phase = "ready";
         p.fallTimer = 0; p.lockTimer = 0; p.lockResets = 0; p.grounded = false;
         p.popT = 0; p.settleT = 0; p.poppingCells = [];
-        p.soft = false; p.pending = 0; p.attackPool = 0;
+        p.touchSoft = false; p.pending = 0; p.attackPool = 0;
         p.erasedByColor = [0, 0, 0, 0]; p.attackCarry = 0; p.out = false;
       }
 
@@ -1669,6 +1766,9 @@
         drawNext(P2);
         spawn(P1);
         if (m === "vs") spawn(P2);
+        setPlayingKeys();
+        renderKeyGuides();
+        fitDesktopScreen();
       }
 
       function toTitle() {
@@ -1704,6 +1804,8 @@
       var titleView = "menu";
       function setTitleView(name) {
         titleView = name;
+        keyCapture = null;
+        keyStatus.textContent = "";
         var isMenu = name === "menu";
         var lc = document.getElementById("logoCanvas");
         if (lc) lc.hidden = !isMenu;
@@ -1717,6 +1819,7 @@
         if (ov) ov.hidden = name !== "option";
         var nv = document.getElementById("titleOnlineView");
         if (nv) nv.hidden = name !== "online";
+        fitDesktopScreen();
       }
 
       function showTitle() {
@@ -1730,13 +1833,14 @@
       /* ================= 更新 ================= */
       function updatePlayer(p, dt) {
         if (p.phase === "fall" && p.piece) {
-          var interval = p.soft ? 28 : fallInterval(p);
+          var soft = p.touchSoft || p.softKeys.size > 0;
+          var interval = soft ? 28 : fallInterval(p);
           p.fallTimer += dt;
           var guard = 0;
           while (p.fallTimer >= interval && guard++ < 40) {
             p.fallTimer -= interval;
             if (moveSilent(p, 0, 1)) {
-              if (p.soft) p.score += 1;
+              if (soft) p.score += 1;
               p.grounded = false; p.lockTimer = 0;
             } else {
               p.grounded = true;
@@ -1754,7 +1858,7 @@
               if (p.lockTimer >= 500 || p.lockResets > 15) lockPiece(p);
             }
           }
-          if (p.soft) updateStats(p);
+          if (soft) updateStats(p);
         } else if (p.phase === "pop") {
           p.popT += dt;
           if (p.popT >= 380) finishPop(p);
@@ -1768,9 +1872,10 @@
       var frameNow = 0;
       var currentBlink = false;
       function drawCell(ctx, color, px, py, size, alpha) {
+        var img = currentBlink ? SPRITES_BLINK[color] : SPRITES[color];
+        if (!img) return; // 埋め込みボム画像の読み込み前は描画を見送る
         ctx.save();
         if (alpha !== undefined) ctx.globalAlpha = alpha;
-        var img = currentBlink ? SPRITES_BLINK[color] : SPRITES[color];
         // イラスト（IMG）は滑らかに、ドット絵キャンバス（おじゃま岩）は補間なし
         ctx.imageSmoothingEnabled = (img instanceof HTMLImageElement);
         ctx.drawImage(img, px, py, size, size);
@@ -1820,7 +1925,7 @@
               ctx.translate(px + CELL / 2, py + CELL / 2);
               ctx.scale(scale, scale);
               ctx.imageSmoothingEnabled = (pimg instanceof HTMLImageElement);
-              ctx.drawImage(pimg, -CELL / 2, -CELL / 2, CELL, CELL);
+              if (pimg) ctx.drawImage(pimg, -CELL / 2, -CELL / 2, CELL, CELL);
               ctx.restore();
               if (p.popT % 100 < 50) {
                 ctx.save();
@@ -1858,10 +1963,8 @@
           var pair = item[1];
           if (!pair) return;
           // NEXTは子しゃぷもちが上、軸しゃぷもちが下
-          g.imageSmoothingEnabled = (SPRITES[pair[1]] instanceof HTMLImageElement);
-          g.drawImage(SPRITES[pair[1]], 0, 0, 64, 64);
-          g.imageSmoothingEnabled = (SPRITES[pair[0]] instanceof HTMLImageElement);
-          g.drawImage(SPRITES[pair[0]], 0, 64, 64, 64);
+          drawCell(g, pair[1], 0, 0, 64);
+          drawCell(g, pair[0], 0, 64, 64);
         });
       }
 
@@ -1914,6 +2017,7 @@
       function togglePause() {
         if (gameState !== "playing") return;
         paused = !paused;
+        clearSoftKeys();
         pauseBtn.textContent = paused ? "つづける" : "ポーズ";
         if (paused) {
           activePlayers().forEach(function (p) {
@@ -1957,44 +2061,288 @@
       document.getElementById("titleOnlineBack").addEventListener("click", function (e) { e.currentTarget.blur(); netLeave(); setTitleView("menu"); });
 
       /* ================= 入力：キーボード ================= */
-      document.addEventListener("keydown", function (e) {
-        // あいことば入力中はゲームキーとして扱わない
-        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
-        var k = e.key;
-        if (["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", " "].indexOf(k) >= 0) e.preventDefault();
-        if (k === "Enter") {
-          if (gameState === "title") {
-            // サブ画面（あそびかた等）を開いているときは、まずメニューへもどる
-            if (titleView !== "menu") setTitleView("menu");
-            else startGame("solo");
-          }
-          else if (gameState === "ended") startGame(mode);
-          else if (paused) togglePause();
+      /* ================= PC画面とキーボード操作 ================= */
+      var touchLayout = matchMedia("(pointer: coarse)");
+      var titlePanel = document.querySelector(".title-panel");
+      var players = document.querySelector(".players");
+      function fitDesktopScreen() {
+        var titleMenuOpen = currentScreen === "title" && titleView === "menu";
+        titlePanel.classList.toggle("menu-panel", titleMenuOpen);
+        if (touchLayout.matches) {
+          titlePanel.style.zoom = "";
+          players.style.zoom = "";
           return;
         }
-        if (k === "Escape" && gameState === "title" && titleView !== "menu") { setTitleView("menu"); return; }
+        var layout = currentScreen === "game" ? players : titlePanel;
+        layout.style.zoom = "";
+        if (currentScreen === "title" && !titleMenuOpen) return;
+        var viewport = document.documentElement;
+        layout.style.zoom = Math.min(
+          Math.max(1, viewport.clientWidth - 28) / (layout.offsetWidth + 6),
+          Math.max(1, viewport.clientHeight - 28) / (layout.offsetHeight + 6)
+        );
+      }
+      window.addEventListener("resize", fitDesktopScreen);
+      touchLayout.addEventListener("change", fitDesktopScreen);
+
+      var keyActions = {
+        left: "左移動", right: "右移動", soft: "高速落下", hard: "即時落下", rotate: "回転"
+      };
+      var keyDefaults = {
+        solo: { left: ["ArrowLeft"], right: ["ArrowRight"], soft: ["ArrowDown"], hard: ["ArrowUp"], rotate: ["Space"] },
+        versus1: { left: ["KeyA"], right: ["KeyD"], soft: ["KeyS"], hard: ["KeyW"], rotate: ["KeyQ", "KeyE", "Space"] },
+        versus2: { left: ["ArrowLeft"], right: ["ArrowRight"], soft: ["ArrowDown"], hard: ["ArrowUp"], rotate: ["Enter", "ShiftRight"] }
+      };
+      var keyProfiles = { solo: "1にんプレイ・オンライン", versus1: "2にんプレイ・1P", versus2: "2にんプレイ・2P" };
+      var keyNames = {
+        ArrowLeft: "←", ArrowRight: "→", ArrowDown: "↓", ArrowUp: "↑", Space: "Space",
+        ShiftRight: "右Shift", ShiftLeft: "左Shift", Enter: "Enter", Backspace: "Backspace",
+        Delete: "Delete", Home: "Home", End: "End", PageUp: "Page Up", PageDown: "Page Down",
+        Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: "/", Backslash: "バックスラッシュ",
+        IntlBackslash: "国際バックスラッシュ", IntlYen: "¥", IntlRo: "ろ", Semicolon: ";", Quote: "'",
+        Backquote: "`", BracketLeft: "[", BracketRight: "]", NumpadEnter: "テンキー Enter",
+        NumpadAdd: "テンキー +", NumpadSubtract: "テンキー -", NumpadMultiply: "テンキー *",
+        NumpadDivide: "テンキー /", NumpadDecimal: "テンキー ."
+      };
+      var keyStorage = "shapumochi-key-bindings-v1";
+      var keyProfile = document.getElementById("keyProfile");
+      var keyRows = document.getElementById("keyRows");
+      var keyStatus = document.getElementById("keyStatus");
+      var keyCapture = null;
+
+
+      function keyName(code) {
+        if (Object.hasOwn(keyNames, code)) return keyNames[code];
+        if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+        if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+        if (/^Numpad[0-9]$/.test(code)) return "テンキー " + code.slice(6);
+        return "";
+      }
+
+      function newKeyBindings() {
+        return JSON.parse(JSON.stringify(keyDefaults));
+      }
+
+      function loadKeyBindings() {
+        var defaults = newKeyBindings();
+        try {
+          var saved = JSON.parse(localStorage.getItem(keyStorage));
+          if (!saved) return defaults;
+          var bindings = newKeyBindings();
+          var soloKeys = new Set();
+          var versusKeys = new Set();
+          for (var profile of Object.keys(defaults)) {
+            var used = profile === "solo" ? soloKeys : versusKeys;
+            for (var action of Object.keys(keyActions)) {
+              var keys = saved[profile] && saved[profile][action];
+              if (!Array.isArray(keys)) return defaults;
+              for (var code of keys) {
+                if (typeof code !== "string" || !keyName(code) || code === "KeyP" || used.has(code)) return defaults;
+                used.add(code);
+              }
+              bindings[profile][action] = keys;
+            }
+          }
+          return bindings;
+        } catch (e) {
+          return defaults;
+        }
+      }
+      var keyBindings = loadKeyBindings();
+
+      function saveKeyBindings(message) {
+        try {
+          localStorage.setItem(keyStorage, JSON.stringify(keyBindings));
+        } catch (e) {
+          message += " このブラウザには保存できませんでした。";
+        }
+        keyStatus.textContent = message;
+        renderKeyGuides();
+      }
+
+      function renderKeyGuide(el, profile) {
+        var list = document.createElement("dl");
+        Object.keys(keyActions).forEach(function (action) {
+          var row = document.createElement("div");
+          var label = document.createElement("dt");
+          var keys = document.createElement("dd");
+          label.textContent = keyActions[action];
+          keys.textContent = keyBindings[profile][action].map(keyName).join(" / ") || "未設定";
+          row.append(label, keys);
+          list.append(row);
+        });
+        el.replaceChildren(list);
+      }
+
+      function renderKeyGuides() {
+        renderKeyGuide(document.getElementById("keyGuide1"), mode === "vs" ? "versus1" : "solo");
+        renderKeyGuide(document.getElementById("keyGuide2"), "versus2");
+        document.querySelectorAll("[data-key-reference]").forEach(function (el) {
+          var profile = el.dataset.keyReference;
+          renderKeyGuide(el, profile);
+          var heading = document.createElement("h4");
+          heading.textContent = keyProfiles[profile];
+          el.prepend(heading);
+        });
+      }
+
+      function renderKeySettings(focusAction) {
+        var profile = keyProfile.value;
+        keyRows.replaceChildren();
+        Object.keys(keyActions).forEach(function (action) {
+          var row = document.createElement("div");
+          row.className = "key-row";
+          var label = document.createElement("strong");
+          label.textContent = keyActions[action];
+          row.append(label);
+          keyBindings[profile][action].forEach(function (code) {
+            var remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "btn";
+            remove.textContent = keyName(code) + " ×";
+            remove.setAttribute("aria-label", keyActions[action] + "から " + keyName(code) + " を削除");
+            remove.addEventListener("click", function () {
+              keyCapture = null;
+              keyBindings[profile][action] = keyBindings[profile][action].filter(function (key) { return key !== code; });
+              saveKeyBindings(keyName(code) + " を削除しました。");
+              renderKeySettings(action);
+            });
+            row.append(remove);
+          });
+          var add = document.createElement("button");
+          add.type = "button";
+          add.className = "btn";
+          add.textContent = "追加";
+          add.setAttribute("aria-label", keyActions[action] + "のキーを追加");
+          add.addEventListener("click", function () {
+            keyCapture = { profile: profile, action: action, button: add };
+            add.focus({ preventScroll: true });
+            keyStatus.textContent = keyActions[action] + "に使うキーを押してください（Esc でキャンセル）。";
+          });
+          add.addEventListener("blur", function () {
+            if (keyCapture && keyCapture.button === add) {
+              keyCapture = null;
+              keyStatus.textContent = "";
+            }
+          });
+          row.append(add);
+          keyRows.append(row);
+          if (action === focusAction) add.focus({ preventScroll: true });
+        });
+      }
+
+      keyProfile.addEventListener("change", function () {
+        keyCapture = null;
+        keyStatus.textContent = "";
+        renderKeySettings();
+      });
+      document.getElementById("keyReset").addEventListener("click", function () {
+        keyCapture = null;
+        keyBindings = newKeyBindings();
+        saveKeyBindings("キー設定を初期化しました。");
+        renderKeySettings();
+      });
+
+      function captureKey(e) {
+        if (e.code === "Tab") {
+          keyCapture = null;
+          keyStatus.textContent = "キーの追加をキャンセルしました。";
+          return;
+        }
+        e.preventDefault();
+        if (e.repeat || e.isComposing) return;
+        if (e.code === "Escape") {
+          keyCapture = null;
+          keyStatus.textContent = "キーの追加をキャンセルしました。";
+          return;
+        }
+        var name = keyName(e.code);
+        if (!name || e.code === "KeyP" || e.ctrlKey || e.altKey || e.metaKey) {
+          keyStatus.textContent = "このキーは登録できません。別のキーを押してください。";
+          return;
+        }
+        var profile = keyCapture.profile;
+        var action = keyCapture.action;
+        var profiles = profile === "solo" ? ["solo"] : ["versus1", "versus2"];
+        var duplicate = profiles.some(function (other) {
+          return Object.values(keyBindings[other]).some(function (keys) { return keys.includes(e.code); });
+        });
+        if (duplicate) {
+          keyStatus.textContent = name + " は登録済みです。別のキーを押してください。";
+          return;
+        }
+        keyBindings[profile][action].push(e.code);
+        keyCapture = null;
+        saveKeyBindings(name + " を登録しました。");
+        renderKeySettings(action);
+      }
+
+      var playingKeys = new Map();
+      function clearSoftKeys() {
+        P1.softKeys.clear();
+        P2.softKeys.clear();
+      }
+
+      function setPlayingKeys() {
+        clearSoftKeys();
+        playingKeys.clear();
+        var profiles = mode === "vs" ? [[P1, "versus1"], [P2, "versus2"]] : [[P1, "solo"]];
+        profiles.forEach(function (pair) {
+          Object.entries(keyBindings[pair[1]]).forEach(function (binding) {
+            binding[1].forEach(function (code) { playingKeys.set(code, { player: pair[0], action: binding[0] }); });
+          });
+        });
+      }
+
+      document.addEventListener("keydown", function (e) {
+        if (keyCapture) {
+          captureKey(e);
+          return;
+        }
+        if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey ||
+            (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]"))) return;
+        var code = e.code;
+        if (gameState === "title") {
+          if (currentScreen === "game") {
+            if (/^(Arrow(Up|Down|Left|Right)|Space|Enter)$/.test(code)) e.preventDefault();
+            if (code === "Escape") toTitle();
+            return;
+          }
+          if (code === "Escape" && titleView !== "menu") {
+            if (titleView === "online") netLeave();
+            setTitleView("menu");
+          } else if (code === "Enter" && !e.repeat && titleView === "menu" && e.target === document.body) {
+            e.preventDefault();
+            startGame("solo");
+          }
+          return;
+        }
+        // ポーズ・結果のボタンは、フォーカスして選んだときだけキーで押せる。
+        if ((paused || gameState !== "playing") && (code === "Enter" || code === "Space") &&
+            e.target instanceof HTMLButtonElement && !e.repeat) return;
+        if (playingKeys.has(code) || /^(Arrow(Up|Down|Left|Right)|Space|Enter)$/.test(code)) e.preventDefault();
         if (gameState !== "playing") return;
-        if (k === "p" || k === "P" || k === "Escape") { togglePause(); return; }
+        if (code === "KeyP" || code === "Escape") {
+          if (!e.repeat) togglePause();
+          return;
+        }
         if (paused) return;
-        switch (k) {
-          // 1P
-          case "ArrowLeft": if (tryMove(P1, -1, 0)) sndMove(); break;
-          case "ArrowRight": if (tryMove(P1, 1, 0)) sndMove(); break;
-          case "ArrowDown": P1.soft = true; break;
-          case "ArrowUp": case "x": case "X": tryRotate(P1, 1); break;
-          case " ": if (!e.repeat) hardDrop(P1); break;
-          // 2P（回転は時計回りのみ：Gだけ）
-          case "a": case "A": if (mode === "vs" && tryMove(P2, -1, 0)) sndMove(); break;
-          case "d": case "D": if (mode === "vs" && tryMove(P2, 1, 0)) sndMove(); break;
-          case "s": case "S": if (mode === "vs") P2.soft = true; break;
-          case "w": case "W": if (mode === "vs" && !e.repeat) hardDrop(P2); break;
-          case "g": case "G": if (mode === "vs") tryRotate(P2, 1); break;
+        var binding = playingKeys.get(code);
+        if (!binding) return;
+        var p = binding.player;
+        switch (binding.action) {
+          case "left": if (tryMove(p, -1, 0)) sndMove(); break;
+          case "right": if (tryMove(p, 1, 0)) sndMove(); break;
+          case "soft": p.softKeys.add(code); break;
+          case "hard": if (!e.repeat) hardDrop(p); break;
+          case "rotate": tryRotate(p, 1); break;
         }
       });
       document.addEventListener("keyup", function (e) {
-        if (e.key === "ArrowDown") P1.soft = false;
-        if (e.key === "s" || e.key === "S") P2.soft = false;
+        P1.softKeys.delete(e.code);
+        P2.softKeys.delete(e.code);
       });
+      window.addEventListener("blur", clearSoftKeys);
 
       /* ================= 入力：タッチボタン ================= */
       function bindHold(id, onPress, onRelease) {
@@ -2022,7 +2370,7 @@
       function bindPlayerButtons(prefix, p) {
         bindHold(prefix + "Left", function () { if (tryMove(p, -1, 0)) sndMove(); }, function () {});
         bindHold(prefix + "Right", function () { if (tryMove(p, 1, 0)) sndMove(); }, function () {});
-        bindHold(prefix + "Down", function () { p.soft = true; }, function () { p.soft = false; });
+        bindHold(prefix + "Down", function () { p.touchSoft = true; }, function () { p.touchSoft = false; });
         bindHold(prefix + "RotR", function () { tryRotate(p, 1); }, null);
       }
       bindPlayerButtons("tc", P1);
@@ -2042,18 +2390,18 @@
             if (tryMove(P1, dx > 0 ? 1 : -1, 0)) sndMove();
             sx = e.clientX; sy = e.clientY;
           } else if (dy > 30) {
-            P1.soft = true;
+            P1.touchSoft = true;
           }
         });
         board.addEventListener("pointerup", function (e) {
           if (!tracking) return;
           tracking = false;
           var dx = e.clientX - sx, dy = e.clientY - sy;
-          P1.soft = false;
+          P1.touchSoft = false;
           if (dy > 60 && Math.abs(dy) > Math.abs(dx)) hardDrop(P1);
           else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) tryRotate(P1, 1);
         });
-        board.addEventListener("pointercancel", function () { tracking = false; P1.soft = false; });
+        board.addEventListener("pointercancel", function () { tracking = false; P1.touchSoft = false; });
       })();
 
 
@@ -2320,6 +2668,7 @@
         net.startAt = startAt;
         net.rematchWanted = false; net.remoteRematch = false; net.welcomed = true;
         setScreen("game");
+        fitDesktopScreen();
         showOverlay(P1, {
           title: "オンラインたいせん", sub: "", score: false,
           btn: { label: "まってね…", fn: function () {} }, btnB: null
@@ -2399,9 +2748,9 @@
         else if (j.winner === "b") P2.wins = (fs.wn || 0) + 1;
         updateStats(P1);
         updateStats(P2);
-        var html = battleResultHTML(j, "あなた", "あいて");
+        var html = battleResultHTML(j, "1P（あなた）", "2P（あいて）");
         var title = j.winner === "draw" ? "ひきわけ" : j.winner === "a" ? "かち！" : "まけ…";
-        var verdict = j.winner === "draw" ? "星の数は同点。ひきわけです。" : j.winner === "a" ? "あなたの かち！" : "あいての かち！";
+        var verdict = j.winner === "draw" ? "星の数は同点。ひきわけです。" : j.winner === "a" ? '<span class="player-label-1">1P（あなた）</span>の かち！' : '<span class="player-label-2">2P（あいて）</span>の かち！';
         if (j.winner === "a") sndWin();
         else if (j.winner === "b") sndOver();
         showOverlay(P1, {
@@ -2493,7 +2842,7 @@
         }
         document.fonts.ready.then(function () {
           drawStaticText();
-          if (gameState === "title") showTitle();
+          fitDesktopScreen();
         });
       }
       if (darkMQ.addEventListener) darkMQ.addEventListener("change", function () {
@@ -2501,6 +2850,8 @@
         updateStats(P1);
         updateStats(P2);
       });
+      renderKeySettings();
+      renderKeyGuides();
       updateStats(P1);
       updateStats(P2);
       drawNext(P1);
