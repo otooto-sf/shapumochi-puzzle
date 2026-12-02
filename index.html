@@ -1661,7 +1661,7 @@
       var PUZZLE_FALL_INTERVAL = 645; // 通常プレイのレベル2と同じ落下速度（700 - 55）
       function fallInterval(p) {
         if (mode === "puzzle") return PUZZLE_FALL_INTERVAL;
-        return Math.max(80, 700 - (levelOf(p) - 1) * 55);
+        return Math.max(17, 700 - (levelOf(p) - 1) * 55); // 本家ぷよぷよ通の上限（1マス/1フレーム≒16.7ミリ秒）で頭打ち
       }
 
       /* スコアのボーナス表。
@@ -2140,11 +2140,11 @@
             for (var y = 0; y < col.length; y++) puzzle.grid[TOTAL - 1 - y][x + offset] = colors[col[y]];
           });
           puzzle.pair = template.pair.map(function (color) { return colors[color]; });
-          // レベル5以上では、通常プレイのボムと同じ確率（1個につき0.5%）でペアにバクダンが混ざり、
+          // レベル5以上では、通常プレイのボムと同じ確率（1個につき1%）でペアにバクダンが混ざり、
           // バクダンを使った連鎖の問題になる
           if (puzzle.level >= 5) {
             puzzle.pair = puzzle.pair.map(function (color) {
-              return Math.random() < 0.005 ? BOMB : color;
+              return Math.random() < 0.01 ? BOMB : color;
             });
           }
           puzzle.lastTemplate = template;
