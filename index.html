@@ -2140,6 +2140,13 @@
             for (var y = 0; y < col.length; y++) puzzle.grid[TOTAL - 1 - y][x + offset] = colors[col[y]];
           });
           puzzle.pair = template.pair.map(function (color) { return colors[color]; });
+          // レベル5以上では、通常プレイのボムと同じ確率（1個につき0.5%）でペアにバクダンが混ざり、
+          // バクダンを使った連鎖の問題になる
+          if (puzzle.level >= 5) {
+            puzzle.pair = puzzle.pair.map(function (color) {
+              return Math.random() < 0.005 ? BOMB : color;
+            });
+          }
           puzzle.lastTemplate = template;
           puzzle.advance = false;
         }
