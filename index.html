@@ -980,7 +980,8 @@
       .all-clear-only { display: none; }
       #titleBtnPuzzle { background: #ffd769; color: #2b2135; border-color: var(--btn-border); }
       body.all-clear .all-clear-only { display: block; }
-      body.all-clear .stat-row.all-clear-only { display: flex; gap: 10px; }
+      body.all-clear .stat-row.all-clear-only { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+      body.all-clear .stat-row.all-clear-only .stat-block { flex: 1 0 auto; }
       body.all-clear .regular-stat, body.all-clear .p1 .panel-next > :not(.all-clear-only) { display: none; }
       body.all-clear .p1 .panel-next { padding-inline: 6px; text-align: center; }
       .puzzle-goal { font-size: 13px; line-height: 1.55; margin: 0; }
@@ -3306,6 +3307,9 @@
         if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey ||
             (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]"))) return;
         var code = e.code;
+        // フォーカスした開始待ち・ポーズ・結果のボタンは通常どおり操作できる。
+        if ((net.counting || paused || gameState === "ended") && (code === "Enter" || code === "Space") &&
+            e.target instanceof HTMLButtonElement && !e.repeat) return;
         if (gameState === "title") {
           if (currentScreen === "game") {
             if (/^(Arrow(Up|Down|Left|Right)|Space|Enter)$/.test(code)) e.preventDefault();
@@ -3321,9 +3325,6 @@
           }
           return;
         }
-        // ポーズ・結果のボタンは、フォーカスして選んだときだけキーで押せる。
-        if ((paused || gameState !== "playing") && (code === "Enter" || code === "Space") &&
-            e.target instanceof HTMLButtonElement && !e.repeat) return;
         if (playingKeys.has(code) || /^(Arrow(Up|Down|Left|Right)|Space|Enter)$/.test(code)) e.preventDefault();
         if (gameState !== "playing") return;
         if (code === "KeyP" || code === "Escape") {
@@ -3571,16 +3572,12 @@
       function netOnClose() {
         if (net.intentional) return;
         var wasMatch = net.counting || (mode === "online" && (gameState === "playing" || gameState === "ended"));
-        netCleanup();
         if (wasMatch) {
-          gameState = "ended";
-          showOverlay(P1, {
-            title: "通信エラー", sub: "相手との通信が切れました。", score: false,
-            btn: { label: "タイトルに戻る", fn: toTitle }, btnB: null
-          });
-        } else {
-          netSetStatus("接続が切れました。もう一度お試しください。");
+          netHandleDrop();
+          return;
         }
+        netCleanup();
+        netSetStatus("接続が切れました。もう一度お試しください。");
       }
       function netCleanup() {
         net.intentional = true;
@@ -3606,13 +3603,11 @@
       function netExitToTitle() { netLeave(); toTitle(); }
       function netHandleDrop() {
         netCleanup();
-        if (mode === "online") {
-          gameState = "ended";
-          showOverlay(P1, {
-            title: "通信エラー", sub: "相手との通信が切れました。", score: false,
-            btn: { label: "タイトルに戻る", fn: toTitle }, btnB: null
-          });
-        }
+        gameState = "ended";
+        showOverlay(P1, {
+          title: "通信エラー", sub: "相手との通信が切れました。", score: false,
+          btn: { label: "タイトルに戻る", fn: toTitle }, btnB: null
+        });
       }
 
       /* ---- 接続とマッチング ---- */
@@ -3721,7 +3716,7 @@
           title: "オンライン対戦",
           sub: vsFoeName ? escText(vsFoeName) + " さんと接続しました！" : "相手と接続しました！",
           score: false,
-          btn: { label: "お待ちください…", fn: function () {} }, btnB: null
+          btn: { label: "タイトルに戻る", fn: toTitle }, btnB: null
         });
         if (net.cdTimer) clearInterval(net.cdTimer);
         net.cdTimer = setInterval(function () {
