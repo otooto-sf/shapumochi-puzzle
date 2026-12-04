@@ -987,6 +987,11 @@
       .puzzle-goal { font-size: 13px; line-height: 1.55; margin: 0; }
       .puzzle-drop { font-size: clamp(14px, 4vw, 20px); }
       body.all-clear #tcDown svg { display: none; }
+      .screen-title:has(#titleRankingView:not([hidden])) { align-items: safe center; }
+      .title-panel:has(#titleRankingView:not([hidden])) {
+        height: min(540px, calc(100dvh - 32px)); max-height: 100%;
+      }
+      #titleRankingView .view-body { flex: 1 1 0; scrollbar-gutter: stable; }
       .ranking-mode { display: flex; gap: 8px; }
       #titleRankingView .ranking-mode .btn {
         flex: 1; min-width: 0; max-width: none; padding-inline: 4px; font-size: 13px;
@@ -1150,7 +1155,7 @@
                   <button class="btn dot" id="rankSolo" type="button" aria-pressed="true">1人プレイ</button>
                   <button class="btn dot" id="rankPuzzle" type="button" aria-pressed="false">全消しモード</button>
                 </div>
-                <div class="view-body">
+                <div class="view-body" role="region" aria-label="ランキング一覧" tabindex="0">
                   <p class="ranking-status" id="rankStatus" role="status"></p>
                   <ol class="ranking-list" id="rankList"></ol>
                   <button class="btn dot" id="rankRegisterBest" type="button" hidden>ハイスコアを登録</button>
@@ -1489,7 +1494,9 @@
       });
 
       /* ================= 音 ================= */
+      var soundStorage = "shapumochi-sound-v1";
       var soundOn = true;
+      try { soundOn = localStorage.getItem(soundStorage) !== "off"; } catch (e) {}
       var audioCtx = null;
       function beep(freq, dur, type, vol, when, endFreq) {
         if (!soundOn) return;
@@ -2167,6 +2174,7 @@
       var puzzleBest = readBest("puzzle");
 
       function loadPuzzle() {
+        clearTextPopup(P1);
         if (puzzle.advance) {
           // バクダンは軸・子それぞれ1%。必ずバクダン用に組んだ問題と一緒に出す。
           var bombRoll = puzzle.level >= BOMB_PUZZLE_MIN_LEVEL ? Math.random() : 1;
@@ -2384,8 +2392,7 @@
         p.fallTimer = 0; p.lockTimer = 0; p.lockResets = 0; p.contactAge = null;
         p.popT = 0; p.settleT = 0; p.poppingCells = []; p.blastCenters = [];
         p.touchSoft = false; p.swipeSoft = false; p.pending = 0; p.attackPool = 0;
-        clearTimeout(p.els.popupTimer);
-        p.els.popup.classList.remove("show");
+        clearTextPopup(p);
         p.erasedByColor = [0, 0, 0, 0]; p.attackCarry = 0; p.out = false;
       }
 
@@ -2412,6 +2419,7 @@
         paused = false;
         gameState = "playing";
         pauseBtn.hidden = m === "online";
+        pauseBtn.tabIndex = 0;
         pauseBtn.textContent = "ポーズ";
         hideOverlay(P1);
         hideOverlay(P2);
@@ -2467,6 +2475,7 @@
       var titleView = "menu";
       function setTitleView(name) {
         if (name !== "ranking" && rankingRequest) rankingRequest.abort();
+        var returnToOptionsButton = titleView === "option" && name === "menu";
         titleView = name;
         keyCapture = null;
         keyStatus.textContent = "";
@@ -2486,6 +2495,7 @@
         document.getElementById("titleRankingView").hidden = name !== "ranking";
         if (name === "online") netSetStatus("");
         fitDesktopScreen();
+        if (returnToOptionsButton) document.getElementById("titleBtnOption").focus({ preventScroll: true });
       }
 
       function showTitle() {
@@ -2750,8 +2760,9 @@
           };
           if (!rankBtn.hidden) checkResultRanking(cfg.ranking, p.score);
         }
-        p.els.ovBtn.textContent = cfg.btn.label;
-        p.els.ovBtn.onclick = function (e) { e.currentTarget.blur(); cfg.btn.fn(); };
+        p.els.ovBtn.hidden = !cfg.btn;
+        p.els.ovBtn.textContent = cfg.btn ? cfg.btn.label : "";
+        p.els.ovBtn.onclick = cfg.btn ? function (e) { e.currentTarget.blur(); cfg.btn.fn(); } : null;
         if (cfg.btnB) {
           p.els.ovBtnB.hidden = false;
           p.els.ovBtnB.textContent = cfg.btnB.label;
@@ -2764,14 +2775,20 @@
       }
       function hideOverlay(p) { p.els.overlay.hidden = true; }
 
+      function clearTextPopup(p) {
+        clearTimeout(p.els.popupTimer);
+        p.els.popupTimer = null;
+        p.els.popup.classList.remove("show");
+        p.els.popup.textContent = "";
+      }
+
       function showTextPopup(p, text) {
+        clearTextPopup(p);
         var el = p.els.popup;
         el.textContent = text;
-        el.classList.remove("show");
         void el.offsetWidth;
         el.classList.add("show");
-        if (p.els.popupTimer) clearTimeout(p.els.popupTimer);
-        p.els.popupTimer = setTimeout(function () { el.classList.remove("show"); }, 950);
+        p.els.popupTimer = setTimeout(function () { clearTextPopup(p); }, 950);
       }
 
       var pauseBtn = document.getElementById("pauseBtn");
@@ -2781,6 +2798,7 @@
         paused = !paused;
         clearTouchInput();
         clearSoftKeys();
+        pauseBtn.tabIndex = paused ? -1 : 0;
         pauseBtn.textContent = paused ? "再開" : "ポーズ";
         if (paused) {
           activePlayers().forEach(function (p) {
@@ -2788,26 +2806,31 @@
               title: "ポーズ中",
               sub: mode === "online" ? "ポーズ中も相手の対戦は続きます。" : "ゲームを一時停止しました。",
               score: false,
-              btn: { label: "再開", fn: togglePause },
+              btn: p === P1 ? { label: "再開", fn: togglePause } : null,
               btnB: p === P1 ? { label: "タイトルに戻る", fn: toTitle } : null
             });
           });
+          P1.els.ovBtn.focus({ preventScroll: true });
         } else {
           activePlayers().forEach(hideOverlay);
+          pauseBtn.focus({ preventScroll: true });
         }
       }
       pauseBtn.addEventListener("click", function (e) { e.currentTarget.blur(); togglePause(); });
 
       /* サウンド設定はタイトル画面のオプションで切り替える */
       var optSoundBtn = document.getElementById("optSoundBtn");
+      function renderSoundSetting() {
+        optSoundBtn.textContent = soundOn ? "サウンド ON" : "サウンド OFF";
+      }
       function setSound(on) {
         soundOn = on;
-        var label = soundOn ? "サウンド ON" : "サウンド OFF";
-        if (optSoundBtn) optSoundBtn.textContent = label;
+        try { localStorage.setItem(soundStorage, soundOn ? "on" : "off"); } catch (e) {}
+        renderSoundSetting();
         if (soundOn) sndStart();
       }
-      if (optSoundBtn) optSoundBtn.addEventListener("click", function (e) {
-        e.currentTarget.blur();
+      renderSoundSetting();
+      optSoundBtn.addEventListener("click", function () {
         setSound(!soundOn);
       });
 
