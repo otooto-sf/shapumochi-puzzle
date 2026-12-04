@@ -1071,7 +1071,7 @@
                     <h4>プレイモード</h4>
                     <dl>
                       <dt>1人プレイ</dt><dd>連鎖をつなげてハイスコアを目指します。</dd>
-                      <dt>全消しモード</dt><dd>ゆっくり落ちてくる1組のペアで全消し。レベルと同じ数の問題をクリアすると次のレベルへ進みます。最大は10連鎖。3回ミスすると終了します。</dd>
+                      <dt>全消しモード</dt><dd>ゆっくり落ちてくる1組のペアで全消し。レベルと同じ数の問題をクリアすると次のレベルへ進みます。最大は10連鎖。Lv5からは、まれにバクダンを使う問題が出ます。3回ミスすると終了します。</dd>
                       <dt>2人プレイ</dt><dd>PC1台とキーボードを共有して対戦します。</dd>
                       <dt>オンライン対戦</dt><dd>片方が「部屋を作る」を選び、もう片方は同じ4〜6文字の合言葉で「部屋に入る」を選びます。</dd>
                     </dl>
@@ -2128,19 +2128,61 @@
           { columns: ["011232", "01001321", "22231312", "001332", "2232203", "033"], pair: [3, 3] }
         ]
       ];
+      // Lv5〜10のバクダン問題。各盤面は指定ペアの一手でレベルと同じ連鎖数になる。
+      var BOMB_PUZZLE_MIN_LEVEL = 5;
+      var bombPuzzleTemplates = [
+        [
+          { columns: ["001", "10", "1", "120032", "2333002", ""], pair: [0, BOMB] },
+          { columns: ["012", "022102", "2130", "31332", "2", ""], pair: [2, BOMB] },
+          { columns: ["", "33", "23", "02302112", "120012", "2"], pair: [2, BOMB] }
+        ],
+        [
+          { columns: ["0112", "00211", "2", "231103", "3000113", ""], pair: [0, BOMB] },
+          { columns: ["", "0200111", "22310", "10113332", "1", "00"], pair: [0, BOMB] },
+          { columns: ["13", "23300211", "30220321", "232", "23", ""], pair: [3, BOMB] }
+        ],
+        [
+          { columns: ["00110010", "202210", "03233", "00131110", "", ""], pair: [0, BOMB] },
+          { columns: ["", "311", "00101303", "1303023", "203213", "201"], pair: [1, BOMB] },
+          { columns: ["", "", "003100", "01311320", "10023120", "11200"], pair: [0, BOMB] }
+        ],
+        [
+          { columns: ["303", "1302", "10121003", "02020220", "32003330", ""], pair: [2, BOMB] },
+          { columns: ["22131112", "00233033", "230", "1310222", "00011", ""], pair: [3, BOMB] },
+          { columns: ["2233323", "320", "0020033", "20210", "23331110", "3"], pair: [3, BOMB] }
+        ],
+        [
+          { columns: ["0110", "10133110", "2101300", "203", "13101122", "33003"], pair: [0, BOMB] },
+          { columns: ["22331323", "32031", "00200133", "20210", "23331110", "3"], pair: [1, BOMB] },
+          { columns: ["", "2002", "30322102", "12030322", "12110131", "3313022"], pair: [2, BOMB] }
+        ],
+        [
+          { columns: ["22", "11220", "03010022", "31303231", "02023213", "22003011"], pair: [0, BOMB] },
+          { columns: ["023", "32230001", "3112111", "13212", "22123233", "11000201"], pair: [2, BOMB] },
+          { columns: ["303", "3202210", "01102003", "20100", "33321320", "02113313"], pair: [3, BOMB] }
+        ]
+      ];
       var puzzle = null;
       var puzzleBest = readBest("puzzle");
 
       function loadPuzzle() {
         if (puzzle.advance) {
-          if (!puzzle.templates.length) {
-            var templates = puzzleTemplates[puzzle.level - 1];
-            puzzle.templates = shuffle(templates.slice());
-            if (puzzle.templates.length > 1 && puzzle.templates[0] === puzzle.lastTemplate) {
-              puzzle.templates.push(puzzle.templates.shift());
+          // バクダンは軸・子それぞれ1%。必ずバクダン用に組んだ問題と一緒に出す。
+          var bombRoll = puzzle.level >= BOMB_PUZZLE_MIN_LEVEL ? Math.random() : 1;
+          var template;
+          if (bombRoll < 0.02) {
+            var bombTemplates = bombPuzzleTemplates[puzzle.level - BOMB_PUZZLE_MIN_LEVEL];
+            template = bombTemplates[Math.floor(Math.random() * bombTemplates.length)];
+          } else {
+            if (!puzzle.templates.length) {
+              var templates = puzzleTemplates[puzzle.level - 1];
+              puzzle.templates = shuffle(templates.slice());
+              if (puzzle.templates.length > 1 && puzzle.templates[0] === puzzle.lastTemplate) {
+                puzzle.templates.push(puzzle.templates.shift());
+              }
             }
+            template = puzzle.templates.shift();
           }
-          var template = puzzle.templates.shift();
           var columns = template.columns.slice();
           if (Math.random() < 0.5) columns.reverse();
           var offset = Math.floor(Math.random() * (COLS - columns.length + 1));
@@ -2149,14 +2191,8 @@
           columns.forEach(function (col, x) {
             for (var y = 0; y < col.length; y++) puzzle.grid[TOTAL - 1 - y][x + offset] = colors[col[y]];
           });
-          puzzle.pair = template.pair.map(function (color) { return colors[color]; });
-          // レベル5以上では、通常プレイのボムと同じ確率（1個につき1%）でペアにバクダンが混ざり、
-          // バクダンを使った連鎖の問題になる
-          if (puzzle.level >= 5) {
-            puzzle.pair = puzzle.pair.map(function (color) {
-              return Math.random() < 0.01 ? BOMB : color;
-            });
-          }
+          puzzle.pair = template.pair.map(function (color) { return color === BOMB ? BOMB : colors[color]; });
+          if (bombRoll < 0.01) puzzle.pair.reverse();
           puzzle.lastTemplate = template;
           puzzle.advance = false;
         }
