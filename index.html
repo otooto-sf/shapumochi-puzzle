@@ -1072,7 +1072,7 @@
                     <h4>プレイモード</h4>
                     <dl>
                       <dt>1人プレイ</dt><dd>連鎖をつなげてハイスコアを目指します。</dd>
-                      <dt>全消しモード</dt><dd>ゆっくり落ちてくる1組のペアで全消し。レベルと同じ数の問題をクリアすると次のレベルへ進みます。最大は10連鎖。Lv5からは、まれにバクダンを使う問題が出ます。3回ミスすると終了します。</dd>
+                      <dt>全消しモード</dt><dd>ゆっくり落ちてくる1組のペアで全消し。レベルと同じ数の問題をクリアすると次のレベルへ進みます。最大は10連鎖。Lv5からは、まれにバクダンを使う問題が出ます。ライフは3つ。ミスするたびに1つなくなり、0になると終了します。</dd>
                       <dt>2人プレイ</dt><dd>PC1台とキーボードを共有して対戦します。</dd>
                       <dt>オンライン対戦</dt><dd>片方が「部屋を作る」を選び、もう片方は同じ4〜6文字の合言葉で「部屋に入る」を選びます。</dd>
                     </dl>
@@ -1205,7 +1205,7 @@
                 <span class="stat-number" id="puzzleLevel">1</span>
               </div>
               <div class="stat-block">
-                <span class="stat-label">残りチャンス</span>
+                <span class="stat-label">ライフ</span>
                 <span class="stat-number" id="puzzleMisses">3</span>
               </div>
             </div>
@@ -2228,7 +2228,7 @@
         } else {
           puzzle.chances--;
           document.getElementById("puzzleMisses").textContent = puzzle.chances;
-          showTextPopup(p, "あと " + puzzle.chances + " 回");
+          showTextPopup(p, "ライフ 残り " + puzzle.chances);
         }
         updateStats(p);
       }
