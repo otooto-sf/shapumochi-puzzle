@@ -985,6 +985,12 @@
       @media (pointer: coarse) {
         .player-actions .mini-pause { min-height: 2.4rem; }
       }
+      @media not (pointer: coarse) {
+        /* PC only: keep the puzzle label and pause control on the same row. */
+        body.all-clear .p1 .player-actions { flex-wrap: nowrap; column-gap: 4px; }
+        body.all-clear .p1 .player-actions .p-chip { padding-inline: 5px; white-space: nowrap; }
+        body.all-clear .p1 .player-actions .mini-pause { padding-inline: 5px; }
+      }
       .all-clear-only { display: none; }
       #titleBtnPuzzle { background: #ffd769; color: #2b2135; border-color: var(--btn-border); }
       body.all-clear .all-clear-only { display: block; }
